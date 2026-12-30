@@ -6,12 +6,14 @@ function fail(message, status = 503) {
   return Object.assign(new Error(message), { status });
 }
 
-function table() {
+function db() {
   const { SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: key } = process.env;
   if (!url || !key) throw fail('Database belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY, lalu redeploy.');
   client ||= createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  return client.from('overlay_configs');
+  return client;
 }
+function table() { return db().from('overlay_configs'); }
+function userTable() { return db().from('user_accounts'); }
 
 async function run(build) {
   const { data, error } = await build(table()).abortSignal(AbortSignal.timeout(8000));
@@ -22,7 +24,17 @@ async function run(build) {
   return data;
 }
 
+async function runUsers(build) {
+  const { data, error } = await build(userTable()).abortSignal(AbortSignal.timeout(8000));
+  if (error) {
+    if (error.code === '23505') throw fail('Username sudah terdaftar.', 409);
+    console.error('Supabase user_accounts:', error.code, error.message);
+    throw fail('Database akun gagal diakses. Pastikan migrasi user_accounts sudah dijalankan.');
+  }
+  return data;
+}
+
 const ownerKey = sid => crypto.createHash('sha256').update(sid).digest('hex');
 const newToken = () => crypto.randomBytes(24).toString('hex');
 
-module.exports = { fail, newToken, ownerKey, run };
+module.exports = { fail, newToken, ownerKey, run, runUsers };

@@ -8,7 +8,7 @@ Hubungkan repo ini ke Vercel dan deploy dari branch `main`. Fungsi API berada di
 
 Penyimpanan overlay memakai Supabase:
 
-1. Di Supabase, buka **SQL Editor** lalu jalankan `supabase/migrations/20261230000000_overlay_configs.sql`.
+1. Di Supabase, buka **SQL Editor** lalu jalankan `supabase/migrations/20261230000000_overlay_configs.sql` dan `supabase/migrations/20261230010000_user_accounts.sql`.
 2. Di **Vercel → Settings → Environment Variables**, isi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` (rahasia, jangan diberi awalan publik).
 3. Redeploy.
 
@@ -28,13 +28,15 @@ Butuh Node.js 22. Buat `.env` berisi dua variabel di atas, jalankan `npm install
 - Emblem rank adalah aset milik pemilik game; game data © Moonton.
 - Pemilik overlay dikenali lewat cookie sesi. Jika cookie dihapus, data lama tidak bisa diambil kembali dari browser.
 
-## Login admin
+## Login dan pendaftaran
 
-Isi `ADMIN_USER` dan `ADMIN_PASSWORD` di Environment Variables Vercel (dan `.env` lokal), lalu redeploy. Maintenance diatur lewat tombol **Admin**.
+Halaman depan meminta login sebelum dashboard dibuka. Pengguna baru dapat memilih **Daftar** dengan username 3–24 karakter (huruf, angka, garis bawah) dan password 8–128 karakter. Password akun pengguna disimpan sebagai hash scrypt di tabel `user_accounts`; akun pengguna tidak memperoleh akses ke panel admin. Data aplikasi pengguna terikat ke ID akunnya, sehingga tetap tersedia saat login kembali.
+
+Untuk panel admin, isi `ADMIN_USER` dan `ADMIN_PASSWORD` di Environment Variables Vercel (dan `.env` lokal), lalu redeploy. Login admin terpisah dari akun pengguna biasa; setelah admin masuk, tombol **Admin** membuka panel yang sudah ada. Password akun pengguna tidak dapat direset lewat UI saat ini.
 
 ## Multi-provider API & Admin Control
 
-Admin UI dapat dibuka melalui `/?admin=1`. Pengguna biasa tidak akan melihat tombol Admin atau dipaksa membuka dialog login. Setelah autentikasi admin berhasil, tombol Admin muncul dan endpoint pengaturan tetap dilindungi sesi admin di server.
+Setelah autentikasi admin berhasil, tombol Admin muncul dan endpoint pengaturan tetap dilindungi sesi admin di server. Login/pendaftaran pengguna biasa tidak memberikan akses ke pengaturan admin.
 
 Di Admin → API Provider Management tersedia:
 

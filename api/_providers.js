@@ -176,4 +176,4 @@ async function resetConfig() {
   return publicConfig(cfg);
 }
 
-module.exports = { accountWithProvider, fetchKazumi, publicConfig, readConfig, report, resetConfig, updateConfig };
+module.exports = { accountWithProvider, fetchKazumi, publicConfig, rankLevel, readConfig, report, resetConfig, updateConfig };

@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const { cookies, json, setCookie, clearCookie } = require('./_lib');
 const { run } = require('./_db');
 const providers = require('./_providers');
+const accounts = require('./_accounts');
 
 const COOKIE = 'af_admin';
 const TTL = 60 * 60 * 12;
@@ -28,7 +29,14 @@ async function guard(req, res, action) {
   const body = req.body || {};
   if (action === 'session') {
     const admin = isAdmin(req);
-    json(res, 200, { admin, off: admin ? await flags() : {} });
+    const user = !!accounts.currentUser(req);
+    json(res, 200, { admin, user, authenticated: admin || user, off: admin ? await flags() : {} });
+  } else if (action === 'user-register' && req.method === 'POST') {
+    await accounts.register(req, res, body);
+  } else if (action === 'user-login' && req.method === 'POST') {
+    await accounts.login(req, res, body);
+  } else if (action === 'user-logout' && req.method === 'POST') {
+    accounts.logout(req, res);
   } else if (action === 'admin-login' && req.method === 'POST') {
     if (!configured()) json(res, 503, { error: 'ADMIN_USER dan ADMIN_PASSWORD belum diisi di Vercel.' });
     else if (same(body.user, process.env.ADMIN_USER) & same(body.password, process.env.ADMIN_PASSWORD)) {

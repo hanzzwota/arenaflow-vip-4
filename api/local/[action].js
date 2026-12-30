@@ -5,6 +5,8 @@ const {
 const { guard } = require('../_admin');
 const { newToken, ownerKey, run } = require('../_db');
 const { accountWithProvider, readConfig } = require('../_providers');
+const providers = require('../_providers');
+const accounts = require('../_accounts');
 
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -62,6 +64,13 @@ async function account(jwt, roleId, zoneId) {
   return accountWithProvider({ jwt, roleId, zoneId, roneAccount });
 }
 
+function ownerFor(req, res, create = true) {
+  const user = accounts.currentUser(req);
+  if (user) return ownerKey(`user:${user.id}`);
+  const sid = cookies(req)[COOKIE_SID];
+  return sid ? ownerKey(sid) : create ? ownerKey(ensureSid(req, res)) : null;
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -75,10 +84,15 @@ module.exports = async function handler(req, res) {
   try {
     if (await guard(req, res, action)) return;
 
+    if (action === 'provider-mode' && method === 'GET') {
+      const cfg = await readConfig();
+      return json(res, 200, { mode: cfg.mode, provider: cfg.mode === 'manual' ? cfg.selected : cfg.active });
+    }
+
     if (action === 'account' && method === 'GET') {
       try {
-        const sid = jar[COOKIE_SID];
-        const rows = sid ? await run(t => t.select('game_id,server_id').eq('owner_key', ownerKey(sid))) : [];
+        const key = ownerFor(req, res, false);
+        const rows = key ? await run(t => t.select('game_id,server_id').eq('owner_key', key)) : [];
         const row = rows[0] || {};
         const providerCfg = await readConfig();
         const kazumiCanRun = providerCfg.mode === 'manual' ? providerCfg.selected === 'kazumi' : providerCfg.active === 'kazumi';
@@ -95,15 +109,31 @@ module.exports = async function handler(req, res) {
     }
 
     if (method === 'GET' && (action === 'config' || action === 'overlays')) {
-      const sid = jar[COOKIE_SID];
+      const key = ownerFor(req, res);
       const columns = action === 'config' ? 'state' : 'id,overlay_id,overlay_name,selected_theme,is_active,created_at,updated_at';
-      const rows = sid ? await run(t => t.select(columns).eq('owner_key', ownerKey(sid))) : [];
+      const rows = key ? await run(t => t.select(columns).eq('owner_key', key)) : [];
       return json(res, 200, action === 'config' ? { state: rows[0]?.state || null } : { overlays: rows });
     }
 
     if (method !== 'POST') return json(res, 405, { error: 'Metode tidak didukung.' });
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     if (Buffer.byteLength(JSON.stringify(body), 'utf8') > 250000) return json(res, 413, { error: 'Permintaan terlalu besar.' });
+
+    if (action === 'kazumi-account') {
+      const roleId = String(body.role_id || ''), zoneId = String(body.zone_id || '');
+      if (!/^\d{1,16}$/.test(roleId) || !/^\d{1,8}$/.test(zoneId)) return json(res, 400, { error: 'Isi Game ID dan Zone ID dengan benar.' });
+      const cfg = await readConfig();
+      const selected = cfg.mode === 'manual' ? cfg.selected : cfg.active;
+      if (selected !== 'kazumi') return json(res, 409, { error: 'Provider Kazumi tidak sedang aktif.' });
+      try {
+        const data = await providers.fetchKazumi(roleId, zoneId);
+        await providers.report('kazumi', true);
+        return json(res, 200, { connected: true, provider: 'kazumi', info: { name: data.name || 'Akun MLBB', rank_name: data.rank, rank_level: providers.rankLevel(data), win: Number(data.win || 0), lose: Number(data.lose || 0), win_rate: Number(data.wr || 0) }, matches: [] });
+      } catch (error) {
+        try { await providers.report('kazumi', false, error); } catch {}
+        return json(res, 502, { error: error.message || 'Kazumi gagal mengambil data.' });
+      }
+    }
 
     if (action === 'send-vc' || action === 'login') {
       const role_id = Number(body.role_id);
@@ -129,7 +159,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (action === 'overlay' || action === 'new-link') {
-      const owner_key = ownerKey(ensureSid(req, res));
+      const owner_key = ownerFor(req, res);
       if (action === 'new-link') {
         await save({ owner_key, overlay_id: newToken() });
         return json(res, 200, { ok: true });
@@ -139,8 +169,8 @@ module.exports = async function handler(req, res) {
     }
 
     if (action === 'delete') {
-      const sid = jar[COOKIE_SID];
-      const rows = sid ? await run(t => t.delete().eq('owner_key', ownerKey(sid)).select('id')) : [];
+      const key = ownerFor(req, res, false);
+      const rows = key ? await run(t => t.delete().eq('owner_key', key).select('id')) : [];
       return json(res, rows.length ? 200 : 404, rows.length ? { ok: true } : { error: 'Overlay tidak ditemukan.' });
     }
 
