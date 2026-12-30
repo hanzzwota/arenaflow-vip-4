@@ -2,7 +2,9 @@ const {
   COOKIE_JWT, COOKIE_SID, checkOrigin, clearCookie, cookies, ensureSid,
   json, rone, setCookie
 } = require('../_lib');
+const { guard } = require('../_admin');
 const { newToken, ownerKey, run } = require('../_db');
+const { accountWithProvider, readConfig } = require('../_providers');
 
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -41,17 +43,23 @@ function validId(value) {
   return Number.isSafeInteger(value) && value > 0;
 }
 
-async function account(jwt) {
-  const result = { connected: true };
-  result.info = await rone('/info?lang=id', undefined, jwt);
-  const season = await rone('/season?lang=id', undefined, jwt);
-  const sids = Array.isArray(season && season.sids) ? season.sids : [];
-  const latest = Math.max(...sids.map(Number).filter(Number.isFinite));
-  if (Number.isFinite(latest)) {
-    const matches = await rone('/matches?limit=20&sid=' + encodeURIComponent(latest) + '&lang=id', undefined, jwt);
-    result.matches = Array.isArray(matches && matches.result) ? matches.result : [];
-  } else result.matches = [];
-  return result;
+async function account(jwt, roleId, zoneId) {
+  const roneAccount = async token => {
+    const result = { connected: true };
+    const [info, season] = await Promise.all([
+      rone('/info?lang=id', undefined, token),
+      rone('/season?lang=id', undefined, token)
+    ]);
+    result.info = info;
+    const sids = Array.isArray(season && season.sids) ? season.sids : [];
+    const latest = Math.max(...sids.map(Number).filter(Number.isFinite));
+    if (Number.isFinite(latest)) {
+      const matches = await rone('/matches?limit=20&sid=' + encodeURIComponent(latest) + '&lang=id', undefined, token);
+      result.matches = Array.isArray(matches && matches.result) ? matches.result : [];
+    } else result.matches = [];
+    return result;
+  };
+  return accountWithProvider({ jwt, roleId, zoneId, roneAccount });
 }
 
 module.exports = async function handler(req, res) {
@@ -65,9 +73,18 @@ module.exports = async function handler(req, res) {
   const jwt = jar[COOKIE_JWT];
 
   try {
+    if (await guard(req, res, action)) return;
+
     if (action === 'account' && method === 'GET') {
-      if (!jwt) return json(res, 200, { connected: false });
-      try { return json(res, 200, await account(jwt)); }
+      try {
+        const sid = jar[COOKIE_SID];
+        const rows = sid ? await run(t => t.select('game_id,server_id').eq('owner_key', ownerKey(sid))) : [];
+        const row = rows[0] || {};
+        const providerCfg = await readConfig();
+        const kazumiCanRun = providerCfg.mode === 'manual' ? providerCfg.selected === 'kazumi' : providerCfg.active === 'kazumi';
+        if (!jwt && !kazumiCanRun) return json(res, 200, { connected: false });
+        return json(res, 200, await account(jwt, row.game_id, row.server_id));
+      }
       catch (error) {
         if (error.authExpired) {
           clearCookie(res, COOKIE_JWT);

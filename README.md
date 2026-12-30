@@ -27,3 +27,29 @@ Butuh Node.js 22. Buat `.env` berisi dua variabel di atas, jalankan `npm install
 - Data akun bersumber dari [Rone Arena API](https://arena.rone.dev), layanan pihak ketiga yang tidak resmi.
 - Emblem rank adalah aset milik pemilik game; game data © Moonton.
 - Pemilik overlay dikenali lewat cookie sesi. Jika cookie dihapus, data lama tidak bisa diambil kembali dari browser.
+
+## Login admin
+
+Isi `ADMIN_USER` dan `ADMIN_PASSWORD` di Environment Variables Vercel (dan `.env` lokal), lalu redeploy. Maintenance diatur lewat tombol **Admin**.
+
+## Multi-provider API & Admin Control
+
+Admin UI dapat dibuka melalui `/?admin=1`. Pengguna biasa tidak akan melihat tombol Admin atau dipaksa membuka dialog login. Setelah autentikasi admin berhasil, tombol Admin muncul dan endpoint pengaturan tetap dilindungi sesi admin di server.
+
+Di Admin → API Provider Management tersedia:
+
+- **Otomatis**: memakai provider prioritas dan berpindah setelah jumlah error beruntun mencapai ambang.
+- **Manual**: memakai provider yang dipilih admin.
+- Ambang error dapat diatur 1–10 dan cooldown 30–3600 detik.
+- Error report, total sukses/gagal, status provider, dan riwayat failover disimpan pada row pengaturan global Supabase (`owner_key = __settings__`).
+
+Provider:
+
+- **Rone Arena** tetap menangani OTP dan login akun MLBB. Pengambilan profil/season/match melalui Rone tetap menjadi provider awal.
+- **Kazumi Engine** digunakan sebagai sumber rank dan statistik ranked saat provider tersebut aktif. Deploy repository Kazumi sebagai service terpisah, lalu isi `KAZUMI_API_URL` dengan base URL deployment-nya (tanpa `/api/data`). Endpoint yang dipakai adalah `GET /api/data?id=<RoleID>&server=<ZoneID>`.
+
+Environment tambahan di Vercel:
+
+- `KAZUMI_API_URL` — base URL service Kazumi yang sudah di-deploy.
+
+Catatan integrasi: repository Kazumi bukan layanan hosted publik yang otomatis tersedia. Admin panel menandai Kazumi belum dikonfigurasi sampai `KAZUMI_API_URL` tersedia. OTP/login tetap memakai Rone. Jika Kazumi dipilih manual (atau sedang menjadi provider aktif saat auto failover), pembacaan rank/statistik bisa berjalan tanpa cookie login Rone selama Game ID dan Zone ID sudah tersimpan. Endpoint Kazumi pada repo sumber menyediakan rank, WIN/LOSE, WR, dan waktu pembaruan, bukan riwayat match individual. Pada mode Kazumi, daftar match individual di panel akun tidak tersedia dari provider ini. Error autentikasi/akun invalid tidak dihitung sebagai kerusakan provider agar failover tidak salah aktif.

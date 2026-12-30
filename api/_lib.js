@@ -64,6 +64,7 @@ function checkOrigin(req) {
   } catch { return false; }
 }
 
+let goodBase; // server yang terakhir berhasil dicoba duluan
 async function rone(path, body, jwt) {
   const headers = {
     Accept: 'application/json',
@@ -72,13 +73,13 @@ async function rone(path, body, jwt) {
   };
   if (jwt) headers.Authorization = `Bearer ${jwt}`;
   let lastError;
-  for (const base of API_BASES) {
+  for (const base of [...new Set([goodBase || API_BASES[0], ...API_BASES])]) {
     try {
       const response = await fetch(base + path, {
         method: body === undefined ? 'GET' : 'POST',
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(12000)
+        signal: AbortSignal.timeout(body === undefined ? 5000 : 12000)
       });
       const text = (await response.text()).replace(/"bid":\s*(\d+)/g, '"bid":"$1"');
       let payload = {};
@@ -98,6 +99,7 @@ async function rone(path, body, jwt) {
         error.noRetry = true;
         throw error;
       }
+      goodBase = base;
       return payload.data;
     } catch (error) {
       if (error.noRetry) throw error;
