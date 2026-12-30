@@ -105,13 +105,17 @@ async function kazumiTelemetry(ok, error) {
 
 async function saveKazumi(user, key, roleId, zoneId, account, syncedAt) {
   const existing = await run(t => t.select('overlay_id').eq('owner_key', key));
-  const saved = await run(t => t.upsert({
-    owner_key: key, user_id: user.id, is_active: true,
+  const values = {
+    user_id: user.id, is_active: true,
     kazumi_game_id: roleId, kazumi_server_id: zoneId,
     kazumi_data: { ...account, game_id: roleId, zone_id: zoneId },
     kazumi_synced_at: syncedAt, kazumi_last_attempt_at: null, kazumi_last_error: null
-  }, { onConflict: 'owner_key' }).select('overlay_id').single());
-  return { ...kazumiSnapshot({ ...saved, overlay_id: saved.overlay_id, kazumi_data: { ...account, game_id: roleId, zone_id: zoneId }, kazumi_game_id: roleId, kazumi_server_id: zoneId, kazumi_synced_at: syncedAt }), changed: true, hadOverlay: !!existing[0]?.overlay_id };
+  };
+  // Update only Kazumi columns on an existing row so its overlay ID/configuration survives.
+  const saved = existing.length
+    ? await run(t => t.update(values).eq('owner_key', key).select('overlay_id').single())
+    : await run(t => t.insert({ owner_key: key, ...values }).select('overlay_id').single());
+  return { ...kazumiSnapshot({ ...saved, overlay_id: saved.overlay_id, kazumi_data: values.kazumi_data, kazumi_game_id: roleId, kazumi_server_id: zoneId, kazumi_synced_at: syncedAt }), changed: true, hadOverlay: !!existing[0]?.overlay_id };
 }
 
 const kazumiRefreshes = new Map();
