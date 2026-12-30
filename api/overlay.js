@@ -50,10 +50,13 @@ function updateOverlayStats(account, session) {
   const nums = root.querySelectorAll('.row .n');
   if (nums.length > 1) nums[1].textContent = String(match);
   const recent = Array.isArray(session?.last_results) ? session.last_results.slice(-10) : [];
-  const signature = recent.join(','), changed = root._afResults !== undefined && root._afResults !== signature;
-  root._afResults = signature;
-  const historyRow = root.querySelector('.h');
-  if (historyRow) historyRow.innerHTML = recent.map((value, i) => '<i class="' + (value === '?' ? 'unknown' : value) + (changed && i === recent.length - 1 ? ' new' : '') + '">' + (value || '') + '</i>').join('');
+  const values = [...Array(Math.max(0, 10 - recent.length)).fill(''), ...recent].slice(-10);
+  const history = root.querySelectorAll('.h i');
+  history.forEach((node, i) => {
+    const value = values[i] || '';
+    node.textContent = value;
+    node.className = value === '?' ? 'unknown' : value;
+  });
   const streak = root.querySelector('.sk b');
   const type = session?.streak_type, count = Number(session?.streak_count) || 0;
   if (streak) streak.textContent = session?.streak_known === false ? '?' : type === 'W' ? count : 0;
@@ -80,19 +83,6 @@ function showAccount(account, syncedAt, session) {
   node.innerHTML = '<div><strong>' + esc(account.name || 'Akun MLBB') + '</strong><small>Game ID ' + esc(account.game_id || '-') + ' · Zone ID ' + esc(account.zone_id || '-') + '</small></div><div class="af-rank">' + esc(rank || 'Rank tersedia') + '</div>' + (stats.length ? '<div class="af-stats">' + stats.join(' · ') + '</div>' : '') + (updated ? '<small>Data disimpan ' + esc(updated) + '</small>' : '');
   node.hidden = false;
 }
-function milestoneFx(root, kind, duration = 4200) {
-  root.querySelectorAll('.bn').forEach(node => node.remove());
-  const e = document.createElement('div');
-  const title = kind === 'honor' ? 'MYTHICAL HONOR UNLOCKED' : kind === 'glory' ? 'MYTHICAL GLORY ACHIEVED' : 'MYTHICAL IMMORTAL UNLOCKED';
-  e.className = 'bn fxl rankfx ' + kind;
-  e.innerHTML = '<div class="rank-card"><img src="' + (root.querySelector('img')?.src || '') + '" alt=""><span>' + esc(root.querySelector('.tier')?.textContent || '') + '</span></div><div class="rank-arrow">★</div><strong>' + title + '</strong>';
-  for (let i = 0; i < (kind === 'immortal' ? 42 : kind === 'glory' ? 32 : 24); i++) {
-    const p = document.createElement('i'); p.className = 'particle'; p.style.left = (5 + Math.random() * 90) + '%'; p.style.top = (8 + Math.random() * 80) + '%'; e.append(p);
-    p.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.8)', opacity: 1, offset: .35 }, { transform: 'translateY(-10cqw) scale(.1)', opacity: 0 }], { duration: duration * .8 + Math.random() * duration * .5, delay: Math.random() * duration * .25, fill: 'both' });
-  }
-  root.append(e);
-  e.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'scale(1.04)', offset: .2 }, { opacity: 1, transform: 'scale(1)', offset: .82 }, { opacity: 0, transform: 'scale(1.08)' }], { duration, fill: 'both' }).onfinish = () => e.remove();
-}
 async function tick() {
   try {
     const r = await fetch(location.pathname + '/data', { cache: 'no-store' });
@@ -107,7 +97,7 @@ async function tick() {
       if (signature !== accountSignature) { accountSignature = signature; showAccount(j.account, j.kazumi_synced_at, j.session); }
       updateOverlayStats(j.account, j.session);
       const id = j.anim ? j.anim.id : 0, o = document.getElementById('ov');
-      if (seen !== null && id && id !== seen && o) ['honor', 'glory', 'immortal'].includes(j.anim.t) ? milestoneFx(o, j.anim.t, j.anim.d || 4200) : j.anim.b ? banner(o, j.anim.b, j.anim.d, j.anim.t) : o.animate(j.anim.f, { duration: j.anim.d, easing: 'ease-in-out' });
+      if (seen !== null && id && id !== seen && o) j.anim.b ? banner(o, j.anim.b, j.anim.d, j.anim.t) : o.animate(j.anim.f, { duration: j.anim.d, easing: 'ease-in-out' });
       seen = id;
     }
   } catch {}
