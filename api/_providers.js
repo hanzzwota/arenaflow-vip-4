@@ -97,29 +97,76 @@ async function report(provider, ok, error, options = {}) {
   cfg.logs = cfg.logs.slice(0, 40);
   await writeConfig(cfg);
 }
-function normalizeKazumi(data) {
-  const invalid = () => { throw new Error('Respons Kazumi tidak berisi data akun yang valid.'); };
-  if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.rank !== 'string' || !data.rank.trim()) invalid();
-  const out = { rank: data.rank.trim() };
+function kazumiMessage(value) {
+  if (value == null || value === '') return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map(kazumiMessage).filter(Boolean).join(', ');
+  for (const key of ['message', 'error', 'detail', 'reason', 'description', 'msg']) {
+    if (value[key] != null) {
+      const message = kazumiMessage(value[key]);
+      if (message) return message;
+    }
+  }
+  try { return JSON.stringify(value); } catch { return 'Respons Kazumi tidak dapat dibaca.'; }
+}
+
+function normalizeKazumi(payload) {
+  const invalid = () => { throw new Error('Respons Kazumi belum berisi rank akun yang dikenali. Periksa format respons endpoint /api/data.'); };
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) invalid();
+
+  // API dapat membungkus profil di dalam data/result/player/account.
+  const queue = [payload], seen = new Set();
+  let profile = null, rankValue = null;
+  const wrappers = ['data', 'result', 'profile', 'player', 'account', 'user', 'stats', 'ranked', 'rank_info', 'rankInfo'];
+  const rankKeys = ['rank', 'rank_name', 'rankName', 'rank_tier', 'rankTier', 'tier', 'tier_name', 'tierName', 'current_rank', 'currentRank'];
+  while (queue.length && seen.size < 30) {
+    const current = queue.shift();
+    if (!current || typeof current !== 'object' || Array.isArray(current) || seen.has(current)) continue;
+    seen.add(current);
+    for (const key of rankKeys) {
+      const candidate = current[key];
+      if (typeof candidate === 'string' && candidate.trim()) { profile = current; rankValue = candidate.trim(); break; }
+      if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+        const label = candidate.name ?? candidate.label ?? candidate.title ?? candidate.value ?? candidate.rank ?? candidate.tier;
+        if (typeof label === 'string' && label.trim()) { profile = current; rankValue = label.trim(); break; }
+      }
+    }
+    if (profile) break;
+    for (const key of wrappers) if (current[key] && typeof current[key] === 'object') queue.push(current[key]);
+  }
+  if (!profile || !rankValue) {
+    const message = kazumiMessage(payload.error || payload.message || payload.msg);
+    if (message) throw new Error(message.slice(0, 220));
+    invalid();
+  }
+
+  const find = keys => {
+    for (const key of keys) if (profile[key] !== undefined && profile[key] !== null && profile[key] !== '') return profile[key];
+    return undefined;
+  };
+  const out = { rank: rankValue.slice(0, 100) };
   const text = (value, key) => {
     if (value === undefined || value === null || value === '') return;
-    if (typeof value !== 'string' || value.length > 100) invalid();
-    out[key] = value.trim();
+    if (typeof value === 'object') value = value.name ?? value.label ?? value.title ?? value.value;
+    if (typeof value !== 'string' && typeof value !== 'number') return;
+    const result = String(value).trim();
+    if (result && result.length <= 100) out[key] = result;
   };
   const metric = (value, key, max = 100000000) => {
     if (value === undefined || value === null || value === '') return;
-    if (!(typeof value === 'number' || typeof value === 'string') || !/^\d+(?:\.\d+)?$/.test(String(value).trim())) invalid();
+    if (typeof value === 'object') value = value.value ?? value.count ?? value.total;
+    if (!(typeof value === 'number' || typeof value === 'string') || !/^\d+(?:\.\d+)?$/.test(String(value).trim())) return;
     const n = Number(value);
-    if (!Number.isFinite(n) || n < 0 || n > max) invalid();
-    out[key] = n;
+    if (Number.isFinite(n) && n >= 0 && n <= max) out[key] = n;
   };
-  text(data.name, 'name');
-  text(data.division, 'division');
-  if (data.stars !== undefined && data.stars !== null) metric(data.stars, 'stars');
-  else metric(data.points, 'points');
-  metric(data.win, 'win');
-  metric(data.lose, 'lose');
-  metric(data.wr, 'wr', 100);
+  text(find(['name', 'username', 'nickname', 'nickName', 'player_name', 'playerName']), 'name');
+  text(find(['division', 'rank_division', 'rankDivision', 'sub_rank', 'subRank']), 'division');
+  metric(find(['stars', 'star', 'star_count', 'starCount', 'rank_star', 'rankStar', 'rank_stars', 'rankStars']), 'stars');
+  if (out.stars === undefined) metric(find(['points', 'point', 'score', 'rank_points', 'rankPoints']), 'points');
+  metric(find(['win', 'wins', 'win_count', 'winCount']), 'win');
+  metric(find(['lose', 'loss', 'losses', 'lose_count', 'loseCount']), 'lose');
+  metric(find(['wr', 'win_rate', 'winRate', 'winrate']), 'wr', 100);
   return out;
 }
 
@@ -130,8 +177,12 @@ async function fetchKazumi(roleId, zoneId) {
   url.searchParams.set('id', String(roleId));
   url.searchParams.set('server', String(zoneId));
   const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error((data && (data.error || data.message)) || `Kazumi HTTP ${response.status}`);
+  const raw = await response.text();
+  let data;
+  try { data = JSON.parse(raw); }
+  catch { throw new Error(`Kazumi mengirim respons bukan JSON (HTTP ${response.status}).`); }
+  if (!response.ok) throw new Error(kazumiMessage(data?.error ?? data?.message ?? data?.msg) || `Kazumi HTTP ${response.status}`);
+  if (data?.success === false || data?.ok === false) throw new Error(kazumiMessage(data.error ?? data.message ?? data.msg) || 'Kazumi gagal mengambil data akun.');
   return normalizeKazumi(data);
 }
 function rankLevel(data) {
