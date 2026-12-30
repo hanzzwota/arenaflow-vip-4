@@ -1,19 +1,27 @@
-// ARENAFLOW server lokal. Butuh Node.js 18+. Jalankan: node server.js
-const http = require('http'), fs = require('fs');
-const API = 'https://arena.rone.dev/api/user', PORT = 3000;
-let jwt = null; // hanya di memori server, tidak pernah dikirim ke browser
+// ARENAFLOW local server. Requires Node.js 18+. Run: node server.js
+const http = require('http'), fs = require('fs'), crypto = require('crypto');
+const API_BASES = [
+  'https://arena.fastapicloud.dev/api/user',
+  'https://arena.rone.dev/api/user'
+];
+const PORT = Number(process.env.PORT || 3000);
+const API_USER_AGENT = 'ARENAFLOW/1.0 (+https://github.com/hanzzwota/arenaflow-vip-4)';
+let jwt = null; // kept in server memory only; never sent to the browser
 
-// Link dan tampilan overlay terakhir disimpan agar tetap ada setelah restart
+// Keep the last overlay and its private OBS token across restarts.
 const FILE = __dirname + '/overlay.json';
-const newToken = () => require('crypto').randomBytes(16).toString('hex');
+const newToken = () => crypto.randomBytes(24).toString('hex');
 let ov;
-try { ov = JSON.parse(fs.readFileSync(FILE)); } catch { ov = { token: newToken(), html: '' }; }
+try { ov = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { ov = { token: newToken(), html: '' }; }
+if (!ov.token) ov.token = newToken();
 const save = () => fs.writeFileSync(FILE, JSON.stringify({ token: ov.token, html: ov.html, vip: ov.vip }));
 save();
 
 function overlayPage() {
-  const css = fs.readFileSync(__dirname + '/index.html', 'utf8').match(/<style>[\s\S]*?<\/style>/)[0];
-  const fx = fs.readFileSync(__dirname + '/index.html', 'utf8').match(/<script id="fx">[\s\S]*?<\/script>/)[0];
+  const source = fs.readFileSync(__dirname + '/index.html', 'utf8');
+  const css = source.match(/<style>[\s\S]*?<\/style>/)?.[0];
+  const fx = source.match(/<script id="fx">[\s\S]*?<\/script>/)?.[0];
+  if (!css || !fx) throw Error('Template overlay tidak ditemukan');
   return `<!doctype html><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 ${css}<style>html,body{background:transparent!important;margin:0;padding:0}#box{container-type:inline-size;padding:12px}</style>
@@ -41,35 +49,74 @@ tick();
 }
 
 async function call(path, body) {
-  const headers = { 'Content-Type': 'application/json' };
+  const headers = {
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+    'User-Agent': API_USER_AGENT
+  };
   if (jwt) headers.Authorization = 'Bearer ' + jwt;
-  const r = await fetch(API + path, { method: body ? 'POST' : 'GET', headers,
-    body: body && JSON.stringify(body), signal: AbortSignal.timeout(10000) });
-  // ID match bisa terlalu besar untuk angka JavaScript, jadikan teks
-  const text = (await r.text()).replace(/"bid":\s*(\d+)/g, '"bid":"$1"');
-  let j; try { j = JSON.parse(text); } catch { j = {}; }
-  if (r.status === 401) jwt = null;
-  if (!r.ok || j.code !== 0) throw Error(j.msg || j.message || 'API menolak permintaan (' + r.status + ')');
-  return j.data;
+  let lastError;
+  for (const base of API_BASES) {
+    try {
+      const r = await fetch(base + path, {
+        method: body ? 'POST' : 'GET',
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(12000)
+      });
+      // Preserve large battle IDs as strings (JavaScript numbers lose precision).
+      const text = (await r.text()).replace(/"bid":\s*(\d+)/g, '"bid":"$1"');
+      let j;
+      try { j = JSON.parse(text); } catch { j = {}; }
+      if (r.status === 401) {
+        jwt = null;
+        const error = Error(j.msg || j.message || 'Sesi akun berakhir. Sambungkan ulang akun.');
+        error.noRetry = true;
+        throw error;
+      }
+      if ([403, 500, 502, 503, 504].includes(r.status)) {
+        lastError = Error(j.msg || j.message || 'API sementara tidak tersedia (' + r.status + ')');
+        continue;
+      }
+      if (!r.ok || j.code !== 0) {
+        const error = Error(j.msg || j.message || 'API menolak permintaan (' + r.status + ')');
+        error.noRetry = true;
+        throw error;
+      }
+      return j.data;
+    } catch (e) {
+      if (e.noRetry) throw e;
+      lastError = e;
+    }
+  }
+  throw lastError || Error('API tidak merespons. Coba lagi beberapa saat.');
 }
 
 async function account() {
   if (!jwt) return { connected: false };
   const out = { connected: true };
   try {
-    out.info = await call('/info');
-    const { sids = [] } = await call('/season');
-    if (sids.length) out.matches = (await call('/matches?limit=20&sid=' + Math.max(...sids))).result;
+    out.info = await call('/info?lang=id');
+    const season = await call('/season?lang=id');
+    const sids = Array.isArray(season?.sids) ? season.sids : [];
+    if (sids.length) {
+      const latest = Math.max(...sids.map(Number).filter(Number.isFinite));
+      if (Number.isFinite(latest)) {
+        const matches = await call('/matches?limit=20&sid=' + encodeURIComponent(latest) + '&lang=id');
+        out.matches = Array.isArray(matches?.result) ? matches.result : [];
+      }
+    }
   } catch (e) { out.error = e.message; out.connected = !!jwt; }
   return out;
 }
 
 http.createServer(async (req, res) => {
   const send = (code, data, type = 'application/json') => {
-    res.writeHead(code, { 'Content-Type': type + '; charset=utf-8' });
+    res.writeHead(code, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(type === 'application/json' ? JSON.stringify(data) : data);
   };
-  if (!['localhost:' + PORT, '127.0.0.1:' + PORT].includes(req.headers.host)) return send(403, { error: 'Ditolak' });
+  const allowedHosts = ['localhost:' + PORT, '127.0.0.1:' + PORT];
+  if (!allowedHosts.includes(req.headers.host)) return send(403, { error: 'Host tidak diizinkan' });
   try {
     if (req.method === 'GET' && req.url === '/') return send(200, fs.readFileSync(__dirname + '/index.html'), 'text/html');
     if (req.method === 'GET' && req.url === '/overlay/' + ov.token) return send(200, overlayPage(), 'text/html');
@@ -77,9 +124,10 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && req.url === '/overlay/' + ov.token + '/vip') return send(200, overlayPage(), 'text/html');
     if (req.method === 'GET' && req.url === '/overlay/' + ov.token + '/vip/data') return send(200, { html: ov.vip || '' });
     if (req.method === 'GET' && req.url === '/local/account') return send(200, await account());
-    if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json') return send(404, { error: 'Tidak ada' });
-    let raw = ''; for await (const c of req) { raw += c; if (raw.length > 300000) throw Error('Terlalu besar'); }
-    const body = JSON.parse(raw);
+    if (req.method !== 'POST' || !String(req.headers['content-type'] || '').startsWith('application/json')) return send(404, { error: 'Rute tidak ditemukan' });
+    let raw = '';
+    for await (const c of req) { raw += c; if (raw.length > 300000) throw Error('Permintaan terlalu besar'); }
+    const body = JSON.parse(raw || '{}');
     const { role_id, zone_id, vc } = body;
     if (req.url === '/local/overlay') {
       if (typeof body.html === 'string') ov.html = body.html;
@@ -92,11 +140,11 @@ http.createServer(async (req, res) => {
     if (req.url === '/local/send-vc') await call('/auth/send-vc', { role_id, zone_id });
     else if (req.url === '/local/login') {
       const d = await call('/auth/login', { role_id, zone_id, vc });
-      jwt = d.jwt || d.token;
-      if (!jwt) throw Error('Login tidak mengembalikan token');
+      jwt = d?.jwt || d?.token;
+      if (!jwt) throw Error('Login API tidak mengembalikan token');
     } else if (req.url === '/local/logout') {
       try { if (jwt) await call('/auth/logout', {}); } finally { jwt = null; }
-    } else return send(404, { error: 'Tidak ada' });
+    } else return send(404, { error: 'Rute tidak ditemukan' });
     send(200, { ok: true });
-  } catch (e) { send(400, { error: e.message }); }
-}).listen(PORT, '127.0.0.1', () => console.log('Buka http://localhost:' + PORT));
+  } catch (e) { send(400, { error: e.message || 'Permintaan gagal' }); }
+}).listen(PORT, '127.0.0.1', () => console.log('ARENAFLOW siap di http://localhost:' + PORT));
