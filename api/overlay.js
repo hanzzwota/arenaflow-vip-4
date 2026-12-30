@@ -82,7 +82,14 @@ function updateOverlayStats(account, session) {
   const nextRank = [account.rank, account.division].filter(Boolean).join(' ').trim();
   if (tierNode && nextRank && tierNode.textContent.trim() !== nextRank) {
     tierNode.textContent = nextRank;
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) banner(root, 'W', 2400, 'rank');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      root.querySelectorAll('.tier-rise').forEach(node => node.remove());
+      const effect = document.createElement('div');
+      effect.className = 'tier-rise';
+      effect.innerHTML = '<span>RANK UP</span><strong>' + esc(nextRank) + '</strong>';
+      root.append(effect);
+      setTimeout(() => effect.remove(), 2600);
+    }
   }
 }
 function showAccount(account, syncedAt, session) {
