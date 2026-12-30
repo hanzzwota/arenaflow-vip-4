@@ -62,11 +62,10 @@ function updateOverlayStats(account, session) {
   if (streak) streak.textContent = session?.streak_known === false ? '?' : type === 'W' ? count : 0;
   root.classList.toggle('hot', session?.streak_known !== false && type === 'W' && count >= 3);
   root.classList.toggle('sad', session?.streak_known !== false && type === 'L' && count >= 3);
-  const counter = root.querySelector('.target-counter');
-  if (counter) {
-    const end = Number((counter.textContent || '').split('/')[1]);
+  const counterValue = root.querySelector('.target-star-value');
+  if (counterValue) {
     const stars = Number(account.stars ?? account.points);
-    if (Number.isFinite(stars) && Number.isFinite(end)) counter.textContent = '⭐ ' + stars + '/' + end;
+    if (Number.isFinite(stars)) counterValue.textContent = String(stars);
   }
 }
 function showAccount(account, syncedAt, session) {
