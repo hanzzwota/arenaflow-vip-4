@@ -1,12 +1,12 @@
 const crypto = require('node:crypto');
 const { cookies, json, setCookie, clearCookie } = require('./_lib');
-const { run, runUsers } = require('./_db');
+const { run } = require('./_db');
 const providers = require('./_providers');
 const accounts = require('./_accounts');
 
 const COOKIE = 'af_admin';
 const TTL = 60 * 60 * 12;
-const FEATURES = { akun: ['account', 'send-vc', 'login', 'kazumi-account', 'kazumi-status', 'kazumi-refresh', 'kazumi-disconnect', 'kazumi-history', 'kazumi-reset-session'], overlay: ['overlay', 'new-link'], vip: [] };
+const FEATURES = { akun: ['account', 'send-vc', 'login', 'kazumi-account', 'kazumi-status', 'kazumi-refresh', 'kazumi-disconnect'], overlay: ['overlay', 'new-link'], vip: [] };
 
 const hmac = text => crypto.createHmac('sha256', `${process.env.ADMIN_PASSWORD}|${process.env.SUPABASE_SERVICE_ROLE_KEY}`).update(text).digest('hex');
 const same = (a, b) => crypto.timingSafeEqual(Buffer.from(hmac(String(a)), 'hex'), Buffer.from(hmac(String(b)), 'hex'));
@@ -29,15 +29,8 @@ async function guard(req, res, action) {
   const body = req.body || {};
   if (action === 'session') {
     const admin = isAdmin(req);
-    const user = accounts.currentUser(req);
-    let vip = admin;
-    if (user) {
-      try {
-        const row = await runUsers(t => t.select('is_vip').eq('id', user.id).maybeSingle());
-        vip = !!row?.is_vip;
-      } catch { vip = false; }
-    }
-    json(res, 200, { admin, user: !!user, vip, authenticated: admin || !!user, off: admin ? await flags() : {} });
+    const user = !!accounts.currentUser(req);
+    json(res, 200, { admin, user, authenticated: admin || user, off: admin ? await flags() : {} });
   } else if (action === 'user-register' && req.method === 'POST') {
     await accounts.register(req, res, body);
   } else if (action === 'user-login' && req.method === 'POST') {
@@ -71,7 +64,7 @@ async function guard(req, res, action) {
   } else if (action === 'admin-logout' && req.method === 'POST') {
     if (!isAdmin(req)) json(res, 401, { error: 'Silakan login sebagai admin dulu.' });
     else { clearCookie(res, COOKIE); json(res, 200, { ok: true }); }
-  } else if (['maintenance', 'api-status', 'api-settings', 'api-reset', 'vip-set'].includes(action)) {
+  } else if (['maintenance', 'api-status', 'api-settings', 'api-reset'].includes(action)) {
     if (!isAdmin(req)) json(res, 401, { error: 'Silakan login sebagai admin dulu.' });
     else if (action === 'maintenance' && req.method === 'POST') {
       const rows = await run(t => t.select('state').eq('owner_key', '__settings__'));
@@ -86,19 +79,10 @@ async function guard(req, res, action) {
       json(res, 200, { ok: true, ...cfg });
     } else if (action === 'api-reset' && req.method === 'POST') {
       json(res, 200, { ok: true, ...(await providers.resetConfig()) });
-    } else if (action === 'vip-set' && req.method === 'POST') {
-      const username = String(body.username || '').trim().toLowerCase();
-      if (!/^[a-z0-9_]{3,24}$/.test(username) || typeof body.is_vip !== 'boolean') {
-        json(res, 400, { error: 'Username atau status VIP tidak valid.' });
-      } else {
-        const updated = await runUsers(t => t.update({ is_vip: body.is_vip }).eq('username', username).select('username,is_vip').maybeSingle());
-        if (!updated) json(res, 404, { error: 'Username tidak ditemukan.' });
-        else json(res, 200, { ok: true, user: updated });
-      }
     } else return false;
   } else {
     const feature = Object.keys(FEATURES).find(k => FEATURES[k].includes(action));
-    if (!feature || !(await flags())[feature] || isAdmin(req)) return false;
+    if (!feature || !(await flags())[feature]) return false;
     json(res, 503, { error: 'Fitur ini sedang maintenance.' });
   }
   return true;
