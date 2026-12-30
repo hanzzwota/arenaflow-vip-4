@@ -115,34 +115,35 @@ http.createServer(async (req, res) => {
     res.writeHead(code, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(type === 'application/json' ? JSON.stringify(data) : data);
   };
+  const pathname = String(req.url || '').split('?')[0].replace(/^\/api\/local(?=\/|$)/, '/local');
   const allowedHosts = ['localhost:' + PORT, '127.0.0.1:' + PORT];
   if (!allowedHosts.includes(req.headers.host)) return send(403, { error: 'Host tidak diizinkan' });
   try {
-    if (req.method === 'GET' && req.url === '/') return send(200, fs.readFileSync(__dirname + '/index.html'), 'text/html');
-    if (req.method === 'GET' && req.url === '/overlay/' + ov.token) return send(200, overlayPage(), 'text/html');
-    if (req.method === 'GET' && req.url === '/overlay/' + ov.token + '/data') return send(200, { html: ov.html, anim: ov.anim });
-    if (req.method === 'GET' && req.url === '/overlay/' + ov.token + '/vip') return send(200, overlayPage(), 'text/html');
-    if (req.method === 'GET' && req.url === '/overlay/' + ov.token + '/vip/data') return send(200, { html: ov.vip || '' });
-    if (req.method === 'GET' && req.url === '/local/account') return send(200, await account());
+    if (req.method === 'GET' && pathname === '/') return send(200, fs.readFileSync(__dirname + '/index.html'), 'text/html');
+    if (req.method === 'GET' && pathname === '/overlay/' + ov.token) return send(200, overlayPage(), 'text/html');
+    if (req.method === 'GET' && pathname === '/overlay/' + ov.token + '/data') return send(200, { html: ov.html, anim: ov.anim });
+    if (req.method === 'GET' && pathname === '/overlay/' + ov.token + '/vip') return send(200, overlayPage(), 'text/html');
+    if (req.method === 'GET' && pathname === '/overlay/' + ov.token + '/vip/data') return send(200, { html: ov.vip || '' });
+    if (req.method === 'GET' && pathname === '/local/account') return send(200, await account());
     if (req.method !== 'POST' || !String(req.headers['content-type'] || '').startsWith('application/json')) return send(404, { error: 'Rute tidak ditemukan' });
     let raw = '';
     for await (const c of req) { raw += c; if (raw.length > 300000) throw Error('Permintaan terlalu besar'); }
     const body = JSON.parse(raw || '{}');
     const { role_id, zone_id, vc } = body;
-    if (req.url === '/local/overlay') {
+    if (pathname === '/local/overlay') {
       if (typeof body.html === 'string') ov.html = body.html;
       if (typeof body.vip === 'string') ov.vip = body.vip;
       if (typeof body.html === 'string' || typeof body.vip === 'string') save();
       if (body.anim) ov.anim = body.anim;
       return send(200, { path: '/overlay/' + ov.token });
     }
-    if (req.url === '/local/new-link') { ov.token = newToken(); save(); return send(200, { ok: true }); }
-    if (req.url === '/local/send-vc') await call('/auth/send-vc', { role_id, zone_id });
-    else if (req.url === '/local/login') {
+    if (pathname === '/local/new-link') { ov.token = newToken(); save(); return send(200, { ok: true }); }
+    if (pathname === '/local/send-vc') await call('/auth/send-vc', { role_id, zone_id });
+    else if (pathname === '/local/login') {
       const d = await call('/auth/login', { role_id, zone_id, vc });
       jwt = d?.jwt || d?.token;
       if (!jwt) throw Error('Login API tidak mengembalikan token');
-    } else if (req.url === '/local/logout') {
+    } else if (pathname === '/local/logout') {
       try { if (jwt) await call('/auth/logout', {}); } finally { jwt = null; }
     } else return send(404, { error: 'Rute tidak ditemukan' });
     send(200, { ok: true });

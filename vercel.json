@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/overlay/[...path].js": {
+      "includeFiles": "index.html"
+    }
+  }
+}
