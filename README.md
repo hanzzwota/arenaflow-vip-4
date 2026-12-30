@@ -30,13 +30,13 @@ Butuh Node.js 22. Buat `.env` berisi dua variabel di atas, jalankan `npm install
 
 ## Login dan pendaftaran
 
-Halaman depan meminta login sebelum dashboard dibuka. Pengguna baru dapat memilih **Daftar** dengan username 3–24 karakter (huruf, angka, garis bawah) dan password 8–128 karakter. Password akun pengguna disimpan sebagai hash scrypt di tabel `user_accounts`; akun pengguna tidak memperoleh akses ke panel admin. Data aplikasi pengguna terikat ke ID akunnya, sehingga tetap tersedia saat login kembali.
+Halaman depan meminta login sebelum dashboard dibuka. Pengguna baru dapat memilih **Daftar** dengan username 3–24 karakter (huruf, angka, garis bawah) dan password 8–128 karakter. Password akun pengguna disimpan sebagai hash scrypt di tabel `user_accounts`; akun pengguna tidak memperoleh akses ke panel admin. Data aplikasi pengguna terikat ke ID akunnya, sehingga tetap tersedia saat login kembali. Pastikan migrasi `supabase/migrations/20261230010000_user_accounts.sql` sudah dijalankan di Supabase sebelum pendaftaran digunakan.
 
-Untuk panel admin, isi `ADMIN_USER` dan `ADMIN_PASSWORD` di Environment Variables Vercel (dan `.env` lokal), lalu redeploy. Login admin terpisah dari akun pengguna biasa; setelah admin masuk, tombol **Admin** membuka panel yang sudah ada. Password akun pengguna tidak dapat direset lewat UI saat ini.
+Gunakan satu formulir **Masuk** untuk semua akun. Server mencocokkan kredensial terhadap `ADMIN_USER` dan `ADMIN_PASSWORD`; jika cocok, sesi admin dibuat dan tombol **Admin** ditampilkan. Jika tidak, server mencoba autentikasi akun pengguna biasa. Isi kedua variabel admin tersebut di Environment Variables Vercel (dan `.env` lokal), lalu redeploy. Tombol **Keluar akun** mengakhiri sesi untuk kedua jenis akun. Password akun pengguna tidak dapat direset lewat UI saat ini.
 
 ## Multi-provider API & Admin Control
 
-Setelah autentikasi admin berhasil, tombol Admin muncul dan endpoint pengaturan tetap dilindungi sesi admin di server. Login/pendaftaran pengguna biasa tidak memberikan akses ke pengaturan admin.
+Setelah autentikasi admin berhasil, tombol Admin muncul dan endpoint pengaturan tetap dilindungi sesi admin di server. Login/pendaftaran pengguna biasa tidak memberikan akses ke pengaturan admin. Profil koneksi memformat nilai API yang berbentuk objek agar tidak tampil sebagai teks `[object Object]`; rank provider dipetakan ke tier/divisi internal sebelum ditampilkan pada overlay.
 
 Di Admin → API Provider Management tersedia:
 
