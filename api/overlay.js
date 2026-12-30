@@ -67,6 +67,23 @@ function updateOverlayStats(account, session) {
     const stars = Number(account.stars ?? account.points);
     if (Number.isFinite(stars)) counterValue.textContent = String(stars);
   }
+  const sessionWin = Number(session?.win) || 0;
+  const sessionLose = Number(session?.lose) || 0;
+  const stars = Number(account.stars ?? account.points) || 0;
+  root.querySelectorAll('.og-item[data-goal-key]').forEach(item => {
+    const key = item.dataset.goalKey;
+    const value = key === 'win' ? sessionWin : key === 'match' ? sessionWin + sessionLose : stars;
+    const progress = item.querySelector('progress');
+    const label = item.firstChild;
+    if (progress) progress.value = Math.min(Number(progress.max) || 0, value);
+    if (label && label.nodeType === Node.TEXT_NODE) label.textContent = label.textContent.replace(/\s\d+\s\//, ' ' + value + ' /');
+  });
+  const tierNode = root.querySelector('.tier');
+  const nextRank = [account.rank, account.division].filter(Boolean).join(' ').trim();
+  if (tierNode && nextRank && tierNode.textContent.trim() !== nextRank) {
+    tierNode.textContent = nextRank;
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) banner(root, 'W', 2400, 'rank');
+  }
 }
 function showAccount(account, syncedAt, session) {
   const node = document.getElementById('account-info');
