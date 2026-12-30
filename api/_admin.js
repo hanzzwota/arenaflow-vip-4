@@ -6,7 +6,7 @@ const accounts = require('./_accounts');
 
 const COOKIE = 'af_admin';
 const TTL = 60 * 60 * 12;
-const FEATURES = { akun: ['account', 'send-vc', 'login'], overlay: ['overlay', 'new-link'], vip: [] };
+const FEATURES = { akun: ['account', 'send-vc', 'login', 'kazumi-account', 'kazumi-status', 'kazumi-refresh', 'kazumi-disconnect'], overlay: ['overlay', 'new-link'], vip: [] };
 
 const hmac = text => crypto.createHmac('sha256', `${process.env.ADMIN_PASSWORD}|${process.env.SUPABASE_SERVICE_ROLE_KEY}`).update(text).digest('hex');
 const same = (a, b) => crypto.timingSafeEqual(Buffer.from(hmac(String(a)), 'hex'), Buffer.from(hmac(String(b)), 'hex'));

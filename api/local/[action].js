@@ -71,6 +71,106 @@ function ownerFor(req, res, create = true) {
   return sid ? ownerKey(sid) : create ? ownerKey(ensureSid(req, res)) : null;
 }
 
+async function kazumiRowFor(user) {
+  const key = ownerKey(`user:${user.id}`);
+  const rows = await run(t => t.select('id,owner_key,user_id,overlay_id,kazumi_game_id,kazumi_server_id,kazumi_data,kazumi_synced_at,kazumi_last_attempt_at,kazumi_last_error').eq('owner_key', key));
+  const row = rows[0] || null;
+  if (!row) return { key, row: null };
+  if (row.user_id && row.user_id !== user.id) throw Object.assign(new Error('Data akun tidak dimiliki pengguna ini.'), { status: 403 });
+  if (!row.user_id) await run(t => t.update({ user_id: user.id }).eq('owner_key', key).is('user_id', null));
+  return { key, row: { ...row, user_id: user.id } };
+}
+
+function kazumiSnapshot(row, extra = {}) {
+  return {
+    connected: !!(row && row.kazumi_data), provider: row && row.kazumi_data ? 'kazumi' : null,
+    role_id: row?.kazumi_game_id || null, zone_id: row?.kazumi_server_id || null,
+    account: row?.kazumi_data || null, synced_at: row?.kazumi_synced_at || null,
+    error: row?.kazumi_last_error || null,
+    overlay_path: row?.overlay_id ? `/api/overlay/${row.overlay_id}` : null,
+    ...extra
+  };
+}
+
+function inputIds(body) {
+  const roleId = String(body.role_id || ''), zoneId = String(body.zone_id || '');
+  if (!/^\d{1,16}$/.test(roleId) || /^0+$/.test(roleId) || !/^\d{1,8}$/.test(zoneId) || /^0+$/.test(zoneId)) throw Object.assign(new Error('Isi Game ID dan Zone ID dengan benar.'), { status: 400 });
+  return { roleId, zoneId };
+}
+
+async function kazumiTelemetry(ok, error) {
+  try { await providers.report('kazumi', ok, error, { scope: 'personal' }); }
+  catch (e) { console.error('Provider telemetry:', e.message); }
+}
+
+async function saveKazumi(user, key, roleId, zoneId, account, syncedAt) {
+  const existing = await run(t => t.select('overlay_id').eq('owner_key', key));
+  const saved = await run(t => t.upsert({
+    owner_key: key, user_id: user.id, is_active: true,
+    kazumi_game_id: roleId, kazumi_server_id: zoneId,
+    kazumi_data: { ...account, game_id: roleId, zone_id: zoneId },
+    kazumi_synced_at: syncedAt, kazumi_last_attempt_at: null, kazumi_last_error: null
+  }, { onConflict: 'owner_key' }).select('overlay_id').single());
+  return { ...kazumiSnapshot({ ...saved, overlay_id: saved.overlay_id, kazumi_data: { ...account, game_id: roleId, zone_id: zoneId }, kazumi_game_id: roleId, kazumi_server_id: zoneId, kazumi_synced_at: syncedAt }), changed: true, hadOverlay: !!existing[0]?.overlay_id };
+}
+
+const kazumiRefreshes = new Map();
+async function refreshKazumi(user, force = false) {
+  const { key, row } = await kazumiRowFor(user);
+  if (!row?.kazumi_data) throw Object.assign(new Error('Akun Kazumi belum dihubungkan.'), { status: 409 });
+  const now = Date.now(), lastSuccess = Date.parse(row.kazumi_synced_at || ''), lastAttempt = Date.parse(row.kazumi_last_attempt_at || '');
+  if (Number.isFinite(lastAttempt) && now - lastAttempt < 15000) return kazumiSnapshot(row, { cached: true });
+  if (!force && Number.isFinite(lastSuccess) && now - lastSuccess < 55000) return kazumiSnapshot(row, { cached: true });
+  if (kazumiRefreshes.has(key)) return kazumiRefreshes.get(key);
+  const task = (async () => {
+    const attemptedAt = new Date().toISOString();
+    const claimed = await run(t => {
+      let query = t.update({ kazumi_last_attempt_at: attemptedAt }).eq('owner_key', key).eq('user_id', user.id);
+      query = row.kazumi_last_attempt_at ? query.eq('kazumi_last_attempt_at', row.kazumi_last_attempt_at) : query.is('kazumi_last_attempt_at', null);
+      return query.select('id');
+    });
+    if (!claimed.length) {
+      const latest = await kazumiRowFor(user);
+      return kazumiSnapshot(latest.row, { cached: true });
+    }
+    let data;
+    try { data = await providers.fetchKazumi(row.kazumi_game_id, row.kazumi_server_id); }
+    catch (error) {
+      await kazumiTelemetry(false, error);
+      const message = String(error.message || 'Kazumi gagal mengambil data.').slice(0, 220);
+      try {
+        await run(t => t.update({ kazumi_last_error: message }).eq('owner_key', key).eq('user_id', user.id)
+          .eq('kazumi_game_id', row.kazumi_game_id).eq('kazumi_server_id', row.kazumi_server_id)
+          .eq('kazumi_last_attempt_at', attemptedAt));
+      } catch (saveError) { console.error('Kazumi error status:', saveError.message); }
+      const latest = await kazumiRowFor(user);
+      return kazumiSnapshot(latest.row, { stale: true, error: message });
+    }
+    await kazumiTelemetry(true);
+    const syncedAt = new Date().toISOString();
+    try {
+      const persisted = await run(t => t.update({
+        kazumi_data: { ...data, game_id: row.kazumi_game_id, zone_id: row.kazumi_server_id },
+        kazumi_synced_at: syncedAt, kazumi_last_error: null
+      }).eq('owner_key', key).eq('user_id', user.id)
+        .eq('kazumi_game_id', row.kazumi_game_id).eq('kazumi_server_id', row.kazumi_server_id)
+        .eq('kazumi_last_attempt_at', attemptedAt).select('id'));
+      if (!persisted.length) {
+        const latest = await kazumiRowFor(user);
+        return kazumiSnapshot(latest.row, { cached: true });
+      }
+    } catch (error) {
+      console.error('Kazumi sync persistence:', error.message);
+      return kazumiSnapshot(row, { stale: true, error: 'Data Kazumi berhasil diambil, tetapi penyimpanan belum berhasil. Data terakhir tetap digunakan.' });
+    }
+    const latest = await kazumiRowFor(user);
+    return kazumiSnapshot(latest.row, { refreshed: true });
+  })();
+  kazumiRefreshes.set(key, task);
+  try { return await task; }
+  finally { kazumiRefreshes.delete(key); }
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -87,6 +187,13 @@ module.exports = async function handler(req, res) {
     if (action === 'provider-mode' && method === 'GET') {
       const cfg = await readConfig();
       return json(res, 200, { mode: cfg.mode, provider: cfg.mode === 'manual' ? cfg.selected : cfg.active });
+    }
+
+    if (action === 'kazumi-status' && method === 'GET') {
+      const user = accounts.currentUser(req);
+      if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk melihat koneksi Kazumi.' });
+      const { row } = await kazumiRowFor(user);
+      return json(res, 200, kazumiSnapshot(row));
     }
 
     if (action === 'account' && method === 'GET') {
@@ -120,19 +227,38 @@ module.exports = async function handler(req, res) {
     if (Buffer.byteLength(JSON.stringify(body), 'utf8') > 250000) return json(res, 413, { error: 'Permintaan terlalu besar.' });
 
     if (action === 'kazumi-account') {
-      const roleId = String(body.role_id || ''), zoneId = String(body.zone_id || '');
-      if (!/^\d{1,16}$/.test(roleId) || !/^\d{1,8}$/.test(zoneId)) return json(res, 400, { error: 'Isi Game ID dan Zone ID dengan benar.' });
-      const cfg = await readConfig();
-      const selected = cfg.mode === 'manual' ? cfg.selected : cfg.active;
-      if (selected !== 'kazumi') return json(res, 409, { error: 'Provider Kazumi tidak sedang aktif.' });
+      const user = accounts.currentUser(req);
+      if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk menghubungkan Kazumi.' });
+      const { roleId, zoneId } = inputIds(body);
+      const { key } = await kazumiRowFor(user);
+      let data;
       try {
-        const data = await providers.fetchKazumi(roleId, zoneId);
-        await providers.report('kazumi', true);
-        return json(res, 200, { connected: true, provider: 'kazumi', info: { name: data.name || 'Akun MLBB', rank_name: data.rank, rank_level: providers.rankLevel(data), win: Number(data.win || 0), lose: Number(data.lose || 0), win_rate: Number(data.wr || 0) }, matches: [] });
+        data = await providers.fetchKazumi(roleId, zoneId);
       } catch (error) {
-        try { await providers.report('kazumi', false, error); } catch {}
-        return json(res, 502, { error: error.message || 'Kazumi gagal mengambil data.' });
+        await kazumiTelemetry(false, error);
+        return json(res, 502, { error: error.message || 'Kazumi gagal mengambil data. Data akun sebelumnya tetap tersimpan.' });
       }
+      await kazumiTelemetry(true);
+      const syncedAt = new Date().toISOString();
+      const result = await saveKazumi(user, key, roleId, zoneId, data, syncedAt);
+      return json(res, 200, { ...result, error: null });
+    }
+
+    if (action === 'kazumi-refresh') {
+      const user = accounts.currentUser(req);
+      if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk menyinkronkan Kazumi.' });
+      return json(res, 200, await refreshKazumi(user, body.force === true));
+    }
+
+    if (action === 'kazumi-disconnect') {
+      const user = accounts.currentUser(req);
+      if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk memutuskan Kazumi.' });
+      const { key, row } = await kazumiRowFor(user);
+      if (row) await run(t => t.update({
+        kazumi_game_id: null, kazumi_server_id: null, kazumi_data: null,
+        kazumi_synced_at: null, kazumi_last_attempt_at: null, kazumi_last_error: null
+      }).eq('owner_key', key).eq('user_id', user.id));
+      return json(res, 200, { ok: true, connected: false, overlay_path: row?.overlay_id ? `/api/overlay/${row.overlay_id}` : null });
     }
 
     if (action === 'send-vc' || action === 'login') {
@@ -160,11 +286,13 @@ module.exports = async function handler(req, res) {
 
     if (action === 'overlay' || action === 'new-link') {
       const owner_key = ownerFor(req, res);
+      const user = accounts.currentUser(req);
+      const userRef = user ? { user_id: user.id } : {};
       if (action === 'new-link') {
-        await save({ owner_key, overlay_id: newToken() });
+        await save({ owner_key, ...userRef, overlay_id: newToken() });
         return json(res, 200, { ok: true });
       }
-      const { overlay_id } = await save({ ...toRow(body), owner_key });
+      const { overlay_id } = await save({ ...toRow(body), owner_key, ...userRef });
       return json(res, 200, { path: `/api/overlay/${overlay_id}` });
     }
 

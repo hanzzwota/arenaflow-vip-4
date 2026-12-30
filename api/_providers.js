@@ -8,8 +8,8 @@ const DEFAULTS = {
   failThreshold: 3,
   cooldownSeconds: 120,
   providers: {
-    rone: { enabled: true, consecutiveFailures: 0, totalSuccess: 0, totalErrors: 0, lastStatus: 'unknown', lastError: null, lastSuccessAt: null, lastErrorAt: null, cooldownUntil: null },
-    kazumi: { enabled: true, consecutiveFailures: 0, totalSuccess: 0, totalErrors: 0, lastStatus: 'not_configured', lastError: 'KAZUMI_API_URL belum dikonfigurasi.', lastSuccessAt: null, lastErrorAt: null, cooldownUntil: null }
+    rone: { enabled: true, consecutiveFailures: 0, totalSuccess: 0, totalErrors: 0, personalSuccess: 0, personalErrors: 0, lastStatus: 'unknown', lastError: null, lastSuccessAt: null, lastErrorAt: null, cooldownUntil: null },
+    kazumi: { enabled: true, consecutiveFailures: 0, totalSuccess: 0, totalErrors: 0, personalSuccess: 0, personalErrors: 0, lastStatus: 'not_configured', lastError: 'KAZUMI_API_URL belum dikonfigurasi.', lastSuccessAt: null, lastErrorAt: null, cooldownUntil: null }
   },
   logs: []
 };
@@ -67,12 +67,16 @@ async function updateConfig(input) {
   await writeConfig(cfg);
   return publicConfig(cfg);
 }
-async function report(provider, ok, error) {
+async function report(provider, ok, error, options = {}) {
   const cfg = await readConfig();
   const p = cfg.providers[provider];
   if (!p) return;
   const now = Date.now();
-  if (ok) {
+  const personal = options.scope === 'personal';
+  if (personal) {
+    const key = ok ? 'personalSuccess' : 'personalErrors';
+    p[key] = (p[key] || 0) + 1;
+  } else if (ok) {
     p.consecutiveFailures = 0;
     p.totalSuccess = (p.totalSuccess || 0) + 1;
     p.lastStatus = 'online'; p.lastError = null; p.lastSuccessAt = new Date(now).toISOString();
@@ -81,7 +85,7 @@ async function report(provider, ok, error) {
     p.totalErrors = (p.totalErrors || 0) + 1;
     p.lastStatus = 'degraded'; p.lastError = String(error?.message || error || 'Provider error').slice(0, 220);
     p.lastErrorAt = new Date(now).toISOString();
-    if (cfg.mode === 'auto' && cfg.active === provider && p.consecutiveFailures >= cfg.failThreshold) {
+    if (!personal && cfg.mode === 'auto' && cfg.active === provider && p.consecutiveFailures >= cfg.failThreshold) {
       const other = provider === 'rone' ? 'kazumi' : 'rone';
       if (other === 'rone' || process.env.KAZUMI_API_URL) {
         cfg.active = other;
@@ -89,10 +93,36 @@ async function report(provider, ok, error) {
       }
     }
   }
-  cfg.logs.unshift({ at: new Date(now).toISOString(), provider, result: ok ? 'success' : 'error', message: ok ? 'Request berhasil' : p.lastError, action: !ok && cfg.active !== provider ? `Failover ke ${cfg.active}` : null });
+  cfg.logs.unshift({ at: new Date(now).toISOString(), provider, result: ok ? 'success' : 'error', message: personal ? (ok ? 'Sinkronisasi akun Kazumi berhasil' : String(error?.message || error || 'Sinkronisasi akun Kazumi gagal').slice(0, 220)) : ok ? 'Request berhasil' : p.lastError, action: personal ? 'Sinkronisasi akun pengguna' : !ok && cfg.active !== provider ? `Failover ke ${cfg.active}` : null });
   cfg.logs = cfg.logs.slice(0, 40);
   await writeConfig(cfg);
 }
+function normalizeKazumi(data) {
+  const invalid = () => { throw new Error('Respons Kazumi tidak berisi data akun yang valid.'); };
+  if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.rank !== 'string' || !data.rank.trim()) invalid();
+  const out = { rank: data.rank.trim() };
+  const text = (value, key) => {
+    if (value === undefined || value === null || value === '') return;
+    if (typeof value !== 'string' || value.length > 100) invalid();
+    out[key] = value.trim();
+  };
+  const metric = (value, key, max = 100000000) => {
+    if (value === undefined || value === null || value === '') return;
+    if (!(typeof value === 'number' || typeof value === 'string') || !/^\d+(?:\.\d+)?$/.test(String(value).trim())) invalid();
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 0 || n > max) invalid();
+    out[key] = n;
+  };
+  text(data.name, 'name');
+  text(data.division, 'division');
+  if (data.stars !== undefined && data.stars !== null) metric(data.stars, 'stars');
+  else metric(data.points, 'points');
+  metric(data.win, 'win');
+  metric(data.lose, 'lose');
+  metric(data.wr, 'wr', 100);
+  return out;
+}
+
 async function fetchKazumi(roleId, zoneId) {
   const base = String(process.env.KAZUMI_API_URL || '').replace(/\/+$/, '');
   if (!base) throw new Error('Kazumi belum dikonfigurasi.');
@@ -100,9 +130,9 @@ async function fetchKazumi(roleId, zoneId) {
   url.searchParams.set('id', String(roleId));
   url.searchParams.set('server', String(zoneId));
   const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data || !data.rank) throw new Error(data.error || `Kazumi HTTP ${response.status}`);
-  return data;
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error((data && (data.error || data.message)) || `Kazumi HTTP ${response.status}`);
+  return normalizeKazumi(data);
 }
 function rankLevel(data) {
   const rank = String(data.rank || '').toLowerCase();
@@ -176,4 +206,4 @@ async function resetConfig() {
   return publicConfig(cfg);
 }
 
-module.exports = { accountWithProvider, fetchKazumi, publicConfig, rankLevel, readConfig, report, resetConfig, updateConfig };
+module.exports = { accountWithProvider, fetchKazumi, normalizeKazumi, publicConfig, rankLevel, readConfig, report, resetConfig, updateConfig };
