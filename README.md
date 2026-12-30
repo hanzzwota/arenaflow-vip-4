@@ -8,13 +8,13 @@ Hubungkan repo ini ke Vercel dan deploy dari branch `main`. Fungsi API berada di
 
 Penyimpanan overlay memakai Supabase:
 
-1. Di Supabase, buka **SQL Editor** lalu jalankan berurutan `supabase/migrations/20261230000000_overlay_configs.sql`, `supabase/migrations/20261230010000_user_accounts.sql`, dan `supabase/migrations/20261230020000_kazumi_account_sync.sql`.
+1. Di Supabase, buka **SQL Editor** lalu jalankan berurutan `supabase/migrations/20261230000000_overlay_configs.sql`, `supabase/migrations/20261230010000_user_accounts.sql`, dan `supabase/migrations/20261230020000_kazumi_account_sync.sql`, lalu `supabase/migrations/20261230030000_kazumi_statistics_history.sql`.
 2. Di **Vercel → Settings → Environment Variables**, isi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` (rahasia, jangan diberi awalan publik).
 3. Redeploy.
 
 Setelah deploy:
 
-- Buka [aplikasi ARENAFLOW](https://arenaflow-phi.vercel.app), masuk ke **Akun MLBB**, lalu pilih **Rone Arena (OTP)** atau **Kazumi**. Untuk Kazumi, isi hanya Game ID dan Zone ID lalu tekan **Hubungkan Akun**.
+- Buka [aplikasi ARENAFLOW](https://arenaflow-phi.vercel.app), masuk ke **Akun MLBB**. Provider mengikuti konfigurasi aktif Admin; jika Kazumi aktif, isi Game ID dan Zone ID lalu tekan **Hubungkan Akun**.
 - Buka **Overlay** dan salin URL Browser Source ke OBS. Untuk OBS, gunakan link utama; link antrean VIP tersedia di bagian antrean.
 - Jika API mengembalikan 404 pada deployment, pastikan root proyek Vercel menunjuk ke root repo dan deploy terbaru sudah selesai.
 
@@ -54,4 +54,12 @@ Environment tambahan di Vercel:
 
 - `KAZUMI_API_URL` — base URL service Kazumi yang sudah di-deploy.
 
-Catatan integrasi: repository Kazumi bukan layanan hosted publik yang otomatis tersedia; admin perlu mengisi `KAZUMI_API_URL`. Sinkronisasi personal yang telah dihubungkan tersimpan pada row overlay milik user ID tersebut, terpisah dari kolom Rone. Pengaturan provider global tetap mengendalikan perilaku provider Rone/umum, tetapi tidak mengubah akun Kazumi yang sudah terhubung dan route personal Kazumi tidak pernah fallback ke Rone. Browser aplikasi mencoba refresh otomatis setiap 60 detik; **Refresh Manual** juga tersedia. Jika request gagal, statistik valid terakhir tetap tersimpan dan ditampilkan. Overlay token yang sudah ada tetap sama saat akun diganti atau diputus; token baru hanya dibuat melalui aksi **Ganti link**. Endpoint Kazumi tidak menyediakan riwayat match individual. Migration `20261230020000_kazumi_account_sync.sql` wajib dijalankan di Supabase sebelum fitur ini dipakai.
+Catatan integrasi: repository Kazumi bukan layanan hosted publik yang otomatis tersedia; admin perlu mengisi `KAZUMI_API_URL`. Sinkronisasi Kazumi tersimpan pada row overlay milik user ID tersebut, termasuk baseline statistik, ringkasan sesi, dan riwayat perubahan Win/Lose. Pengaturan provider global menentukan provider yang dipakai user; pilihan provider tidak ditampilkan kepada user. Dashboard mencoba refresh otomatis setiap 60 detik; endpoint Browser Source OBS juga memicu sinkronisasi server berkala sehingga overlay tetap diperbarui saat dashboard ditutup. **Refresh Manual** tetap tersedia. Jika request gagal, statistik valid terakhir tetap tersimpan dan ditampilkan. Overlay token yang sudah ada tetap sama saat akun diganti atau diputus; token baru hanya dibuat melalui aksi **Ganti link**. Endpoint Kazumi tidak menyediakan riwayat match individual. Migration `20261230020000_kazumi_account_sync.sql` wajib dijalankan di Supabase sebelum fitur ini dipakai.
+
+## Statistik Kazumi, riwayat, dan VIP
+
+Jalankan migrasi `20261230030000_kazumi_statistics_history.sql` setelah migrasi sebelumnya. Migrasi ini menambah baseline, sesi, riwayat agregat, dan kolom `user_accounts.is_vip`.
+
+Kazumi hanya mengembalikan total statistik pada endpoint yang digunakan project ini, bukan daftar match individual. Karena itu riwayat disusun dari selisih total Win/Lose antar sinkronisasi. Jika beberapa match terjadi di antara dua polling, jumlah W/L harian tetap dicatat tetapi urutan dan streak ditandai tidak diketahui, bukan ditebak. Reset Sesi menyimpan statistik terbaru sebagai baseline sesi baru tanpa menghapus riwayat sebelumnya.
+
+Admin dapat memberikan atau mencabut VIP dari panel Admin → VIP Access dengan username pengguna. Kustomisasi logo, banner, dan teks VIP diperiksa lagi di backend sebelum disimpan.
