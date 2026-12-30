@@ -83,7 +83,7 @@ module.exports = async function handler(req, res) {
     if (!state) return json(res, 404, { error: 'Link overlay tidak ditemukan atau sudah diganti.' });
     if (!mode) return sendHtml(res, overlayPage());
     if (mode === 'data') return json(res, 200, { html: state.html || '', anim: state.anim || null, account: state.kazumi_data || null, kazumi_synced_at: state.kazumi_synced_at || null });
-    if (mode === 'vip' && parts[2] === 'data') return json(res, 200, { html: state.vip_html });
+    if (mode === 'vip' && parts[2] === 'data') return json(res, 200, { html: state.vip_html, account: state.kazumi_data || null, kazumi_synced_at: state.kazumi_synced_at || null });
     if (mode === 'vip') return sendHtml(res, overlayPage());
     return json(res, 404, { error: 'Rute overlay tidak ditemukan.' });
   } catch (error) {
