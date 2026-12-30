@@ -6,7 +6,11 @@ Counter manual, sinkronisasi akun Mobile Legends, dan overlay OBS. Domain aplika
 
 Hubungkan repo ini ke Vercel dan deploy dari branch `main`. Fungsi API berada di `api/`; OTP dan login memakai Rone Arena API melalui fungsi serverless same-origin. Token login disimpan dalam cookie `HttpOnly`, bukan di JavaScript browser atau memori global fungsi.
 
-Agar link Browser Source OBS dan antrean VIP tersimpan lintas invocation, hubungkan Upstash Redis melalui **Vercel Project → Storage → Connect Store**. Pastikan environment variables `KV_REST_API_URL` dan `KV_REST_API_TOKEN` tersedia untuk environment deployment, lalu redeploy. Sampai Redis terhubung, API akun tetap dapat digunakan tetapi penyimpanan overlay akan menampilkan instruksi konfigurasi dan tidak mengklaim link OBS sudah tersimpan.
+Penyimpanan overlay memakai Supabase:
+
+1. Di Supabase, buka **SQL Editor** lalu jalankan `supabase/migrations/20261230000000_overlay_configs.sql`.
+2. Di **Vercel → Settings → Environment Variables**, isi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` (rahasia, jangan diberi awalan publik).
+3. Redeploy.
 
 Setelah deploy:
 
@@ -16,10 +20,10 @@ Setelah deploy:
 
 ## Pengembangan lokal
 
-Butuh Node.js 18+. Jalankan `node server.js`, lalu buka `http://localhost:3000`. Server lokal menerima jalur `/api/local/...` yang sama dengan frontend. Penyimpanan lokal untuk overlay ditulis ke `overlay.json`, yang tidak boleh di-commit.
+Butuh Node.js 22. Buat `.env` berisi dua variabel di atas, jalankan `npm install`, lalu `node --env-file=.env server.js`.
 
 ## Catatan
 
 - Data akun bersumber dari [Rone Arena API](https://arena.rone.dev), layanan pihak ketiga yang tidak resmi.
 - Emblem rank adalah aset milik pemilik game; game data © Moonton.
-- Overlay OBS di deployment Vercel memerlukan Upstash Redis; penyimpanan filesystem atau memori fungsi serverless tidak dianggap persisten.
+- Pemilik overlay dikenali lewat cookie sesi. Jika cookie dihapus, data lama tidak bisa diambil kembali dari browser.

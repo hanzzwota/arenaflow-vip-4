@@ -45,7 +45,10 @@ function clearCookie(res, name) {
 
 function ensureSid(req, res) {
   const current = cookies(req)[COOKIE_SID];
-  if (current && /^[a-f0-9]{48}$/.test(current)) return current;
+  if (current && /^[a-f0-9]{48}$/.test(current)) {
+    setCookie(res, COOKIE_SID, current); // perpanjang masa berlaku
+    return current;
+  }
   const sid = crypto.randomBytes(24).toString('hex');
   setCookie(res, COOKIE_SID, sid);
   return sid;
@@ -104,37 +107,7 @@ async function rone(path, body, jwt) {
   throw lastError || new Error('API Rone tidak merespons. Coba lagi beberapa saat.');
 }
 
-function hasKv() {
-  return !!(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
-}
-
-async function kv(command) {
-  if (!hasKv()) {
-    const error = new Error('Penyimpanan OBS belum terhubung. Hubungkan Upstash Redis pada proyek Vercel, pastikan KV_REST_API_URL dan KV_REST_API_TOKEN tersedia, lalu redeploy.');
-    error.status = 503;
-    throw error;
-  }
-  const endpoint = process.env.KV_REST_API_URL.replace(/\/+$/, '');
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(command),
-    signal: AbortSignal.timeout(8000)
-  });
-  let payload;
-  try { payload = await response.json(); } catch { payload = {}; }
-  if (!response.ok || payload.error) {
-    const error = new Error('Penyimpanan OBS gagal diakses. Periksa integrasi Upstash Redis dan redeploy proyek Vercel.');
-    error.status = 503;
-    throw error;
-  }
-  return payload.result;
-}
-
 module.exports = {
   API_BASES, COOKIE_JWT, COOKIE_SID, SESSION_TTL,
-  checkOrigin, clearCookie, cookies, ensureSid, hasKv, json, kv, rone, setCookie
+  checkOrigin, clearCookie, cookies, ensureSid, json, rone, setCookie
 };

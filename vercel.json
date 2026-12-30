@@ -1,7 +1,8 @@
 {
   "functions": {
-    "api/overlay/[...path].js": {
-      "includeFiles": "index.html"
-    }
-  }
+    "api/overlay.js": { "includeFiles": "index.html" }
+  },
+  "rewrites": [
+    { "source": "/api/overlay/:p*", "destination": "/api/overlay?p=:p*" }
+  ]
 }

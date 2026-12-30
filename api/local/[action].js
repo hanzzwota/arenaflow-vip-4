@@ -1,7 +1,41 @@
 const {
-  COOKIE_JWT, checkOrigin, clearCookie, cookies, ensureSid,
-  json, kv, rone, setCookie
+  COOKIE_JWT, COOKIE_SID, checkOrigin, clearCookie, cookies, ensureSid,
+  json, rone, setCookie
 } = require('../_lib');
+const { newToken, ownerKey, run } = require('../_db');
+
+const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+
+// Hanya kolom yang dikirim yang diubah; upsert mencegah baris ganda
+function toRow(body) {
+  const row = {};
+  const bad = () => { throw Object.assign(new Error('Data overlay tidak valid.'), { status: 400 }); };
+  for (const [key, column] of [['html', 'html'], ['vip', 'vip_html']]) {
+    if (body[key] === undefined) continue;
+    if (typeof body[key] !== 'string') bad();
+    row[column] = body[key];
+  }
+  for (const key of ['game_id', 'server_id']) {
+    if (!body[key]) continue;
+    if (!/^\d{1,16}$/.test(body[key])) bad();
+    row[key] = body[key];
+  }
+  if (body.anim !== undefined) {
+    if (!isObject(body.anim)) bad();
+    row.anim = body.anim;
+  }
+  if (body.state !== undefined) {
+    const s = body.state;
+    if (!isObject(s) || !['m', 'q', 'f', 'g', 'ids'].every(k => Array.isArray(s[k])) || !isObject(s.u) || !isObject(s.an)) bad();
+    row.state = s;
+    row.selected_theme = String(s.d).slice(0, 30);
+    row.overlay_settings = { ...s.u, tier: s.t, vipTemplate: s.vt || 'list', vipSize: Number(s.vn) || 4 };
+    row.animation_settings = s.an;
+  }
+  return row;
+}
+
+const save = row => run(t => t.upsert(row, { onConflict: 'owner_key' }).select('overlay_id').single());
 
 function validId(value) {
   return Number.isSafeInteger(value) && value > 0;
@@ -43,6 +77,13 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    if (method === 'GET' && (action === 'config' || action === 'overlays')) {
+      const sid = jar[COOKIE_SID];
+      const columns = action === 'config' ? 'state' : 'id,overlay_id,overlay_name,selected_theme,is_active,created_at,updated_at';
+      const rows = sid ? await run(t => t.select(columns).eq('owner_key', ownerKey(sid))) : [];
+      return json(res, 200, action === 'config' ? { state: rows[0]?.state || null } : { overlays: rows });
+    }
+
     if (method !== 'POST') return json(res, 405, { error: 'Metode tidak didukung.' });
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     if (Buffer.byteLength(JSON.stringify(body), 'utf8') > 250000) return json(res, 413, { error: 'Permintaan terlalu besar.' });
@@ -71,28 +112,19 @@ module.exports = async function handler(req, res) {
     }
 
     if (action === 'overlay' || action === 'new-link') {
-      const sid = ensureSid(req, res);
-      const sessionKey = `af:overlay:${sid}`;
-      let state = {};
-      const saved = await kv(['GET', sessionKey]);
-      if (saved) { try { state = JSON.parse(saved); } catch {} }
-
+      const owner_key = ownerKey(ensureSid(req, res));
       if (action === 'new-link') {
-        const oldToken = state.token;
-        state.token = require('node:crypto').randomBytes(24).toString('hex');
-        if (oldToken) await kv(['DEL', `af:token:${oldToken}`]);
-        await kv(['SET', `af:token:${state.token}`, sid, 'EX', 31536000]);
-        await kv(['SET', sessionKey, JSON.stringify(state), 'EX', 31536000]);
+        await save({ owner_key, overlay_id: newToken() });
         return json(res, 200, { ok: true });
       }
+      const { overlay_id } = await save({ ...toRow(body), owner_key });
+      return json(res, 200, { path: `/api/overlay/${overlay_id}` });
+    }
 
-      if (typeof body.html === 'string') state.html = body.html;
-      if (typeof body.vip === 'string') state.vip = body.vip;
-      if (!state.token) state.token = require('node:crypto').randomBytes(24).toString('hex');
-      state.anim = body.anim || state.anim || null;
-      await kv(['SET', `af:token:${state.token}`, sid, 'EX', 31536000]);
-      await kv(['SET', sessionKey, JSON.stringify(state), 'EX', 31536000]);
-      return json(res, 200, { path: `/api/overlay/${state.token}` });
+    if (action === 'delete') {
+      const sid = jar[COOKIE_SID];
+      const rows = sid ? await run(t => t.delete().eq('owner_key', ownerKey(sid)).select('id')) : [];
+      return json(res, rows.length ? 200 : 404, rows.length ? { ok: true } : { error: 'Overlay tidak ditemukan.' });
     }
 
     return json(res, 404, { error: 'Rute API ARENAFLOW tidak ditemukan.' });

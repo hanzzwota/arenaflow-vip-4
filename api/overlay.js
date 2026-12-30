@@ -1,6 +1,8 @@
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { json, kv } = require('../_lib');
+const { run } = require('./_db');
+const { json } = require('./_lib');
 
 let templateParts;
 function readTemplate() {
@@ -18,7 +20,10 @@ function sendHtml(res, html) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.end(html);
+  // Blokir script/handler yang menyusup lewat HTML tersimpan
+  const nonce = crypto.randomBytes(16).toString('base64');
+  res.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self'`);
+  res.end(html.replace(/<script(?=[ >])/g, `<script nonce="${nonce}"`));
 }
 
 function overlayPage() {
@@ -48,24 +53,19 @@ tick();
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
-  const pathname = String(req.url || '').split('?')[0];
-  const prefix = '/api/overlay/';
-  if (!pathname.startsWith(prefix)) return json(res, 404, { error: 'Link overlay tidak ditemukan.' });
-  const parts = pathname.slice(prefix.length).split('/').filter(Boolean).map(part => {
-    try { return decodeURIComponent(part); } catch { return ''; }
-  });
+  const url = new URL(req.url, 'http://x');
+  // Dari rewrite Vercel path ada di ?p=, di server lokal ada di pathname
+  const rest = url.searchParams.getAll('p').join('/') || url.pathname.replace(/^\/api\/overlay\/?/, '');
+  const parts = rest.split('/').filter(Boolean);
   const [token, mode] = parts;
   if (!/^[a-f0-9]{48}$/.test(token || '') || parts.length > 3) return json(res, 404, { error: 'Link overlay tidak valid.' });
   try {
-    const sid = await kv(['GET', `af:token:${token}`]);
-    if (!sid) return json(res, 404, { error: 'Link overlay tidak ditemukan atau sudah diganti.' });
-    const raw = await kv(['GET', `af:overlay:${sid}`]);
-    if (!raw) return json(res, 404, { error: 'Data overlay belum tersedia.' });
-    const state = JSON.parse(raw);
     if (req.method !== 'GET') return json(res, 405, { error: 'Metode tidak didukung.' });
+    const [state] = await run(t => t.select('html,vip_html,anim').eq('overlay_id', token).eq('is_active', true));
+    if (!state) return json(res, 404, { error: 'Link overlay tidak ditemukan atau sudah diganti.' });
     if (!mode) return sendHtml(res, overlayPage());
     if (mode === 'data') return json(res, 200, { html: state.html || '', anim: state.anim || null });
-    if (mode === 'vip' && parts[2] === 'data') return json(res, 200, { html: state.vip || '' });
+    if (mode === 'vip' && parts[2] === 'data') return json(res, 200, { html: state.vip_html });
     if (mode === 'vip') return sendHtml(res, overlayPage());
     return json(res, 404, { error: 'Rute overlay tidak ditemukan.' });
   } catch (error) {
