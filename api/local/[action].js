@@ -3,7 +3,7 @@ const {
   json, rone, setCookie
 } = require('../_lib');
 const { guard } = require('../_admin');
-const { newToken, ownerKey, run } = require('../_db');
+const { newToken, ownerKey, run, runUsers } = require('../_db');
 const { accountWithProvider, readConfig } = require('../_providers');
 const providers = require('../_providers');
 const accounts = require('../_accounts');
@@ -213,6 +213,40 @@ async function refreshKazumi(user, force = false) {
   finally { kazumiRefreshes.delete(key); }
 }
 
+
+// OBS Browser Source memicu sinkronisasi melalui overlay token, tanpa cookie sesi web.
+async function refreshKazumiForOverlay(overlayId) {
+  const rows = await run(t => t.select(
+    'id,owner_key,user_id,kazumi_game_id,kazumi_server_id,kazumi_data,kazumi_synced_at,kazumi_last_attempt_at,kazumi_last_error'
+  ).eq('overlay_id', overlayId).eq('is_active', true));
+  const row = rows[0];
+  if (!row || !row.kazumi_game_id || !row.kazumi_server_id) {
+    return { connected: false, skipped: true, reason: 'Kazumi belum terhubung pada overlay ini.' };
+  }
+
+  let userId = row.user_id;
+  // Backfill legacy row yang user_id-nya kosong dengan mencocokkan owner_key hash.
+  // Ini membuat overlay lama bisa sinkron tanpa perlu membuka halaman Akun.
+  if (!userId) {
+    let from = 0;
+    const pageSize = 1000;
+    while (!userId) {
+      const users = await runUsers(t => t.select('id').range(from, from + pageSize - 1));
+      const match = (users || []).find(item => ownerKey(`user:${item.id}`) === row.owner_key);
+      if (match) userId = match.id;
+      if (!users || users.length < pageSize) break;
+      from += pageSize;
+    }
+    if (userId) {
+      await run(t => t.update({ user_id: userId }).eq('id', row.id).is('user_id', null));
+    }
+  }
+  if (!userId) {
+    throw Object.assign(new Error('Overlay belum tertaut ke akun pengguna. Buka halaman Akun sekali untuk memperbaiki tautan akun lama.'), { status: 409 });
+  }
+  return refreshKazumi({ id: userId }, false);
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -354,3 +388,4 @@ module.exports = async function handler(req, res) {
 
 // Dipakai endpoint overlay OBS untuk menyegarkan Kazumi tanpa halaman Akun terbuka.
 module.exports.refreshKazumiForUser = user => refreshKazumi(user, false);
+module.exports.refreshKazumiForOverlay = overlayId => refreshKazumiForOverlay(overlayId);
