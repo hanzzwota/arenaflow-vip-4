@@ -225,7 +225,7 @@ async function accountWithProvider({ jwt, roleId, zoneId, roneAccount }) {
     try { const result = await roneAccount(jwt); await safeReport('rone', true); return { ...result, provider: 'rone' }; }
     catch (e) { if (!e.authExpired && !e.noRetry) await safeReport('rone', false, e); throw e; }
   };
-  if (preferred === 'kazumi') {
+  if (preferred === 'kazumi' && roleId && zoneId) {
     try { return await runKazumi(); }
     catch (e) {
       await safeReport('kazumi', false, e);

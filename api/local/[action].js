@@ -306,9 +306,8 @@ module.exports = async function handler(req, res) {
         const key = ownerFor(req, res, false);
         const rows = key ? await run(t => t.select('game_id,server_id').eq('owner_key', key)) : [];
         const row = rows[0] || {};
-        const providerCfg = await readConfig();
-        const kazumiCanRun = providerCfg.mode === 'manual' ? providerCfg.selected === 'kazumi' : providerCfg.active === 'kazumi';
-        if (!jwt && !kazumiCanRun) return json(res, 200, { connected: false });
+        // AF V2 selalu butuh login OTP. AF V1 punya jalur sendiri (kazumi-*).
+        if (!jwt) return json(res, 200, { connected: false });
         return json(res, 200, await account(jwt, row.game_id, row.server_id));
       }
       catch (error) {
