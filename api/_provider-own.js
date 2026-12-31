@@ -26,7 +26,7 @@ async function call(path, { body, jwt } = {}) {
 
 const sendVc = (role_id, zone_id) => call('/auth/send-vc', { body: { role_id, zone_id } });
 async function login(role_id, zone_id, vc) {
-  const d = await call('/auth/login', { body: { role_id, zone_id, vc } });
+  const d = await call('/auth/login', { body: { role_id, zone_id, vc: String(vc) } });
   const token = d && (d.jwt || d.token || d.access_token);
   if (typeof token !== 'string' || !token) throw new Error('Login MLBB API Own tidak mengembalikan token.');
   return token;
