@@ -1,16 +1,8 @@
 {
   "functions": {
-    "api/overlay.js": { "includeFiles": "index.html" }
-  },{
-  "functions": {
     "api/overlay.js": { "includeFiles": "index.html" },
     "api/local/*.js": { "includeFiles": "index.html" }
   },
-  "rewrites": [
-    { "source": "/api/overlay/:p*", "destination": "/api/overlay?p=:p*" }
-  ]
-}
-
   "rewrites": [
     { "source": "/api/overlay/:p*", "destination": "/api/overlay?p=:p*" }
   ]
