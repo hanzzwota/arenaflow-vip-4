@@ -57,7 +57,7 @@ async function tick() {
         location.pathname.endsWith('/vip') ? vipSwap(box, html) : box.innerHTML = html;
       }
       const signature = JSON.stringify([j.account || null, j.kazumi_synced_at || null]);
-      if (signature !== accountSignature) { accountSignature = signature; showAccount(j.account, j.kazumi_synced_at); }
+      // Panel info akun tidak ditampilkan di overlay OBS
       const id = j.anim ? j.anim.id : 0, o = document.getElementById('ov');
       if (seen !== null && id && id !== seen && o) j.anim.b ? banner(o, j.anim.b, j.anim.d, j.anim.t) : o.animate(j.anim.f, { duration: j.anim.d, easing: 'ease-in-out' });
       seen = id;
