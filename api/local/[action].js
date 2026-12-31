@@ -2,7 +2,7 @@ const {
   COOKIE_JWT, COOKIE_SID, checkOrigin, clearCookie, cookies, ensureSid,
   json, rone, setCookie
 } = require('../_lib');
-const { guard } = require('../_admin');
+const { guard, isAdmin } = require('../_admin');
 const { newToken, ownerKey, run, runUsers } = require('../_db');
 const { accountWithProvider, readConfig } = require('../_providers');
 const providers = require('../_providers');
@@ -66,8 +66,12 @@ async function account(jwt, roleId, zoneId) {
   return accountWithProvider({ jwt, roleId, zoneId, roneAccount });
 }
 
+// Admin diperlakukan sebagai satu akun tetap supaya bisa memakai semua fitur member.
+const ADMIN_ID = '00000000-0000-4000-8000-000000000001';
+const who = req => (isAdmin(req) ? { id: ADMIN_ID } : accounts.currentUser(req));
+
 function ownerFor(req, res, create = true) {
-  const user = accounts.currentUser(req);
+  const user = who(req);
   if (user) return ownerKey(`user:${user.id}`);
   const sid = cookies(req)[COOKIE_SID];
   return sid ? ownerKey(sid) : create ? ownerKey(ensureSid(req, res)) : null;
@@ -291,7 +295,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (action === 'kazumi-status' && method === 'GET') {
-      const user = accounts.currentUser(req);
+      const user = who(req);
       if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk melihat koneksi AF V1.' });
       const { row } = await kazumiRowFor(user);
       return json(res, 200, kazumiSnapshot(row));
@@ -328,7 +332,7 @@ module.exports = async function handler(req, res) {
     if (Buffer.byteLength(JSON.stringify(body), 'utf8') > 250000) return json(res, 413, { error: 'Permintaan terlalu besar.' });
 
     if (action === 'kazumi-account') {
-      const user = accounts.currentUser(req);
+      const user = who(req);
       if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk menghubungkan AF V1.' });
       const { roleId, zoneId } = inputIds(body);
       const { key } = await kazumiRowFor(user);
@@ -346,13 +350,13 @@ module.exports = async function handler(req, res) {
     }
 
     if (action === 'kazumi-refresh') {
-      const user = accounts.currentUser(req);
+      const user = who(req);
       if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk menyinkronkan AF V1.' });
       return json(res, 200, await refreshKazumi(user, body.force === true));
     }
 
     if (action === 'kazumi-disconnect') {
-      const user = accounts.currentUser(req);
+      const user = who(req);
       if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk memutuskan AF V1.' });
       const { key, row } = await kazumiRowFor(user);
       if (row) await run(t => t.update({
@@ -387,7 +391,7 @@ module.exports = async function handler(req, res) {
 
     if (action === 'overlay' || action === 'new-link') {
       const owner_key = ownerFor(req, res);
-      const user = accounts.currentUser(req);
+      const user = who(req);
       const userRef = user ? { user_id: user.id } : {};
       if (action === 'new-link') {
         await save({ owner_key, ...userRef, overlay_id: newToken() });

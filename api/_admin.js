@@ -82,10 +82,11 @@ async function guard(req, res, action) {
     } else return false;
   } else {
     const feature = Object.keys(FEATURES).find(k => FEATURES[k].includes(action));
-    if (!feature || !(await flags())[feature]) return false;
+    if (!feature || isAdmin(req) || !(await flags())[feature]) return false;
     json(res, 503, { error: 'Fitur ini sedang maintenance.' });
   }
   return true;
 }
 
 module.exports = { guard };
+module.exports.isAdmin = isAdmin;
