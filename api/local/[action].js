@@ -118,6 +118,41 @@ async function saveKazumi(user, key, roleId, zoneId, account, syncedAt) {
   return { ...kazumiSnapshot({ ...saved, overlay_id: saved.overlay_id, kazumi_data: values.kazumi_data, kazumi_game_id: roleId, kazumi_server_id: zoneId, kazumi_synced_at: syncedAt }), changed: true, hadOverlay: !!existing[0]?.overlay_id };
 }
 
+function kazumiMatchAnimation(row, previous, next) {
+  const oldWin = Number(previous?.win), oldLose = Number(previous?.lose);
+  const newWin = Number(next?.win), newLose = Number(next?.lose);
+  if (![oldWin, oldLose, newWin, newLose].every(Number.isFinite)) return null;
+  if (newWin < oldWin || newLose < oldLose) return null;
+  const wins = newWin - oldWin, losses = newLose - oldLose;
+  if (wins + losses !== 1) return null;
+
+  const result = wins === 1 ? 'W' : 'L';
+  const settings = row.animation_settings || row.state?.an || {};
+  let type = settings[result === 'W' ? 'aw' : 'al'] || 'banner';
+  const duration = Math.max(300, Math.min(10000, Number(settings.ad) || 1800));
+  const strength = Math.max(1, Math.min(5, Number(settings.ak) || 2));
+  if (type === 'off') return null;
+  if (result === 'L' && type !== 'off') {
+    const recent = Array.isArray(row.state?.m) ? row.state.m : [];
+    if (recent.slice(-2).every(v => v === 'L')) type = 'cry';
+  }
+  const id = Date.now();
+  if (['banner', 'panel', 'cry', 'fire', 'zoom', 'rank'].includes(type)) {
+    return { id, b: result, t: type, d: duration };
+  }
+  const color = result === 'W' ? '#4ee39a' : '#ff3b5c';
+  const glow = { boxShadow: `0 0 ${20 * strength}px ${6 * strength}px ${color}` };
+  const frames = {
+    burst: [{ transform: 'scale(1)' }, { transform: `scale(${1 + .04 * strength})`, filter: `brightness(${1 + .3 * strength})`, ...glow }, { transform: 'scale(1)' }],
+    sweep: [{ boxShadow: `inset 0 0 0 0 ${color}00` }, { boxShadow: `inset ${110 * strength}px 0 ${60 * strength}px -20px ${color}cc` }, { boxShadow: `inset -${110 * strength}px 0 ${60 * strength}px -20px ${color}cc` }, { boxShadow: `inset 0 0 0 0 ${color}00` }],
+    pulse: [{}, glow, {}, glow, {}],
+    glitch: [0, -3, 3, -2, 2, 0].map((v, i) => ({ transform: `translateX(${v * strength}px)`, filter: i % 5 ? `hue-rotate(${40 * strength}deg)` : 'none' })),
+    crimson: [{}, glow, {}],
+    drop: [{}, { transform: `translateY(${6 * strength}px)`, filter: `brightness(${1 - .2 * strength})` }, {}]
+  }[type];
+  return frames ? { id, f: frames, d: duration } : { id, b: result, t: 'banner', d: duration };
+}
+
 const kazumiRefreshes = new Map();
 async function refreshKazumi(user, force = false) {
   const { key, row } = await kazumiRowFor(user);
@@ -152,11 +187,14 @@ async function refreshKazumi(user, force = false) {
     }
     await kazumiTelemetry(true);
     const syncedAt = new Date().toISOString();
+    const matchAnimation = kazumiMatchAnimation(row, row.kazumi_data, data);
     try {
-      const persisted = await run(t => t.update({
+      const updateValues = {
         kazumi_data: { ...data, game_id: row.kazumi_game_id, zone_id: row.kazumi_server_id },
         kazumi_synced_at: syncedAt, kazumi_last_error: null
-      }).eq('owner_key', key).eq('user_id', user.id)
+      };
+      if (matchAnimation) updateValues.anim = matchAnimation;
+      const persisted = await run(t => t.update(updateValues).eq('owner_key', key).eq('user_id', user.id)
         .eq('kazumi_game_id', row.kazumi_game_id).eq('kazumi_server_id', row.kazumi_server_id)
         .eq('kazumi_last_attempt_at', attemptedAt).select('id'));
       if (!persisted.length) {
@@ -313,3 +351,6 @@ module.exports = async function handler(req, res) {
     return json(res, status, { error: error.message || 'Permintaan gagal.' });
   }
 };
+
+// Dipakai endpoint overlay OBS untuk menyegarkan Kazumi tanpa halaman Akun terbuka.
+module.exports.refreshKazumiForUser = user => refreshKazumi(user, false);
