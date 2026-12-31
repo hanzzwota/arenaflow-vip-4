@@ -13,7 +13,12 @@ async function call(path, { body, jwt } = {}) {
   } catch { throw new Error('MLBB API Own tidak merespons.'); }
   let p = null;
   try { p = JSON.parse(text); } catch {}
-  const detail = p && [p.msg, p.message, p.detail, p.error].find(v => typeof v === 'string');
+  let detail = p && [p.msg, p.message, p.detail, p.error].find(v => typeof v === 'string');
+  // 422 (validasi): tampilkan endpoint dan field yang ditolak, tanpa nilai yang dikirim.
+  if (response.status === 422) {
+    const fields = Array.isArray(p?.detail) ? p.detail.map(d => `${[].concat(d.loc || []).join('.')}: ${d.msg}`).join('; ') : detail;
+    detail = `HTTP 422 di ${path.split('?')[0]} (${fields || 'tanpa rincian'})`.slice(0, 300);
+  }
   if (response.status === 401) throw Object.assign(new Error(detail || 'Sesi MLBB API Own berakhir. Login OTP lagi.'), { authExpired: true });
   if (!response.ok || !p || p.success === false || (p.code !== undefined && p.code !== 0)) throw new Error(detail || `MLBB API Own HTTP ${response.status}`);
   return p.data !== undefined ? p.data : p;
