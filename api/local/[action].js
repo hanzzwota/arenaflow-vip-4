@@ -8,6 +8,7 @@ const { accountWithProvider, readConfig } = require('../_providers');
 const providers = require('../_providers');
 const accounts = require('../_accounts');
 const { renderOverlay } = require('../_render');
+const ownRoutes = require('../_own-routes');
 
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -282,6 +283,7 @@ module.exports = async function handler(req, res) {
 
   try {
     if (await guard(req, res, action)) return;
+    if (await ownRoutes.handle(req, res, action, jar, method)) return;
 
     if (action === 'provider-mode' && method === 'GET') {
       const cfg = await readConfig();
