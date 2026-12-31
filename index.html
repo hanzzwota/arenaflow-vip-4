@@ -61,7 +61,94 @@ progress{width:100%;accent-color:var(--acc)}
 .v-strip{gap:1cqw;padding:1.6cqw}.v-strip .vh{font-size:3cqw}.v-strip .vh img{width:6cqw;height:6cqw}.v-strip .vs{grid-template-columns:repeat(var(--n),1fr);gap:1cqw}.v-strip .vp{display:block;text-align:center;border-left:0;border-top:.8cqw solid #38d9f5;padding:1.4cqw .8cqw}.v-strip .vp>b{font-size:3.6cqw;color:#38d9f5}.v-strip .who{font-size:2.8cqw}.v-strip small{font-size:1.9cqw}.v-strip .nx{font-size:2.1cqw}.v-strip .vh{color:#38d9f5}
 .v-gold{background:linear-gradient(180deg,#2a210c,#070502);border:.8cqw solid #d9a52a;box-shadow:inset 0 0 5cqw #d9a52a55}.v-gold .vh{justify-content:center}.v-gold .vp{border:.3cqw solid #d9a52a;border-radius:6cqw;background:linear-gradient(90deg,#d9a52a40,transparent)}.v-gold .who{color:#fff1b0}.v-gold .nx{text-align:center}
 .ov.compact{width:100%;max-width:88cqw;gap:4cqw;padding:3.2cqw;border:0;border-radius:4cqw;background:#030303;color:#fff;box-shadow:none;font-size:3.5cqw}.compact>img{flex:none;object-fit:contain;filter:drop-shadow(0 0 2cqw #b99a55)}.compact .compact-meta{flex:1;min-width:0}.compact .tier{font-size:4.5cqw;font-weight:700;color:#ffd166}.compact .compact-stars{display:flex;align-items:baseline;gap:1cqw;margin:.5cqw 0;font:700 7cqw 'Chakra Petch',sans-serif}.compact .compact-stars span{font-size:3.2cqw}.compact progress{display:block;height:1.8cqw;margin:1cqw 0 1.6cqw;border:1px solid #8b7540;border-radius:2cqw;overflow:hidden;accent-color:#ffd166}.compact .compact-score{font-size:3.3cqw;font-weight:700}.ov .og{display:grid;gap:.8cqw;margin-top:1.3cqw;font-size:2.8cqw}.ov .og-item{min-width:0}.ov .og-item progress{display:block;height:1.2cqw;margin:.4cqw 0;accent-color:#ffd166}.compact .og{font-size:2.4cqw}.overlay-toggle{display:flex;align-items:center;gap:8px;margin:12px 0 0;padding:10px 12px;border:1px solid var(--glass-br);border-radius:12px;background:var(--glass);color:var(--ink)}.overlay-toggle input{width:auto;margin:0}
-</style></head><body><main>
+
+/* ARENAFLOW PUBLIC LANDING */
+#landing{min-height:100dvh;position:relative;overflow:hidden;padding:24px 20px 64px;background:
+radial-gradient(ellipse 760px 460px at 82% 2%,rgba(191,151,68,.13),transparent 62%),
+radial-gradient(ellipse 560px 420px at 0% 44%,rgba(108,91,150,.10),transparent 65%),
+#070707}
+#landing *{box-sizing:border-box}
+.l-wrap{width:min(1120px,100%);margin:auto}
+.l-nav{height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.l-brand{display:flex;align-items:center;gap:11px;font:700 19px 'Chakra Petch',sans-serif;letter-spacing:.08em}
+.l-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#17130a;background:linear-gradient(145deg,#fff0b3,#b58b38 55%,#f7df91);box-shadow:0 6px 24px #c49a3c2b;font:700 17px 'Chakra Petch',sans-serif}
+.l-nav-actions{display:flex;align-items:center;gap:10px}
+.l-btn{width:auto;min-width:132px;padding:12px 18px;border-radius:12px;text-decoration:none;text-align:center;font-size:11px;letter-spacing:.1em}
+.l-btn.primary{color:#17130a;background:linear-gradient(135deg,#f5df9b,#b88c3d);border:1px solid #f4d98c;box-shadow:0 8px 28px #c49a3c26}
+.l-btn.ghost{background:#ffffff08;border:1px solid #ffffff20;color:#eee}
+.l-hero{display:grid;grid-template-columns:1.04fr .96fr;gap:54px;align-items:center;padding:100px 0 76px}
+.l-kicker{display:inline-flex;align-items:center;gap:9px;color:#d6b76f;font-size:10px;letter-spacing:.2em;font-weight:700;text-transform:uppercase}
+.l-kicker:before{content:'';width:22px;height:1px;background:#c8a65c}
+.l-hero h1{font:700 clamp(46px,7vw,86px)/.96 'Chakra Petch',sans-serif;letter-spacing:-.055em;margin:18px 0 18px;background:linear-gradient(110deg,#fff 10%,#e8d49b 52%,#9b793c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.l-hero-copy{max-width:540px;color:#a5a19a;font-size:15px;line-height:1.85;margin:0}
+.l-hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.l-visual{position:relative;min-height:350px;display:grid;place-items:center}
+.l-orbit{position:absolute;width:min(100%,390px);aspect-ratio:1;border-radius:50%;border:1px solid #d5b56b25;box-shadow:inset 0 0 70px #c8a65c0a,0 0 90px #c8a65c0b;animation:l-orbit 18s linear infinite}
+.l-orbit:before,.l-orbit:after{content:'';position:absolute;border:1px solid #d5b56b1c;border-radius:50%;inset:12%}
+.l-orbit:after{inset:25%;border-color:#d5b56b25}
+.l-emblem{position:relative;width:190px;height:190px;border-radius:42px;display:grid;place-items:center;background:linear-gradient(145deg,#24211b,#0b0b0b 58%,#17130b);border:1px solid #d9b96666;box-shadow:0 0 60px #c49a3c20,inset 0 1px #ffffff20;transform:rotate(-8deg)}
+.l-emblem span{font:700 88px 'Chakra Petch',sans-serif;color:#e7c878;text-shadow:0 0 30px #d4aa4b66;transform:rotate(8deg)}
+.l-float{position:absolute;padding:12px 16px;border-radius:13px;border:1px solid #ffffff1b;background:#111d;backdrop-filter:blur(14px);box-shadow:0 16px 40px #0008;color:#ddd;font-size:11px;letter-spacing:.08em;animation:l-float 5s ease-in-out infinite}
+.l-float b{display:block;color:#e5c778;font:700 19px 'Chakra Petch',sans-serif;margin-top:4px}
+.l-float.one{top:30px;right:0}.l-float.two{bottom:28px;left:0;animation-delay:-2.5s}
+.l-stats{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;padding:0 0 76px}
+.l-stat{min-height:142px;padding:22px;border-radius:18px;border:1px solid #ffffff13;background:linear-gradient(145deg,#ffffff0b,#ffffff03);box-shadow:inset 0 1px #ffffff0b}
+.l-stat.primary-stat{border-color:#c6a25348;background:linear-gradient(145deg,#c5a25318,#ffffff04)}
+.l-stat-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#a39d91;font-weight:700}
+.l-stat-value{margin-top:14px;font:700 clamp(26px,4vw,42px)/1 'Chakra Petch',sans-serif;color:#f3e5bc;letter-spacing:.02em}
+.l-stat small{display:block;margin-top:10px;color:#77736c;font-size:10px}
+.roulette{display:flex;align-items:center;gap:1px;overflow:hidden;line-height:1}
+.roulette .digit{position:relative;display:inline-block;width:.67em;height:1.05em;overflow:hidden}
+.roulette .digit-track{position:absolute;left:0;top:0;width:100%;transition:transform 1.25s cubic-bezier(.16,1,.3,1);will-change:transform}
+.roulette .digit-track span{height:1.05em;display:grid;place-items:center}
+.roulette .sep{display:inline-block;width:.28em;text-align:center;color:#b89a5a}
+.l-section-head{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:0 0 20px}
+.l-section-head h2{margin:0;color:#f0eee8;font:700 clamp(23px,3vw,34px) 'Chakra Petch',sans-serif;letter-spacing:-.02em;text-transform:uppercase}
+.l-section-head h2:before{display:none}
+.l-section-head p{font-size:12px;max-width:360px;line-height:1.6;text-align:right}
+.l-features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding-bottom:80px}
+.l-feature{opacity:0;transform:translateY(22px);padding:22px;border:1px solid #ffffff13;border-radius:17px;background:#ffffff06;min-height:154px;transition:opacity .65s ease,transform .65s cubic-bezier(.2,.8,.2,1),border-color .25s,background .25s}
+.l-feature.is-visible{opacity:1;transform:translateY(0)}.l-feature:hover{transform:translateY(-5px);border-color:#c9a75c55;background:#c9a75c0a}
+.l-feature-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#c9a75c18;border:1px solid #c9a75c30;color:#e7c878;font-size:18px}
+.l-feature h3{margin:16px 0 7px;font:700 15px 'Chakra Petch',sans-serif;color:#eee}
+.l-feature p{font-size:11px;line-height:1.65;color:#89857e}
+.l-bottom{padding:30px 0 8px;border-top:1px solid #ffffff12;display:flex;justify-content:space-between;gap:15px;color:#777;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.l-data-state{display:inline-flex;align-items:center;gap:7px;margin-top:8px;color:#777;font-size:9px;letter-spacing:.1em;text-transform:uppercase}
+.l-data-state:before{content:'';width:6px;height:6px;border-radius:50%;background:#a68b4c;box-shadow:0 0 9px #c8a65c;animation:l-pulse 1.8s ease-in-out infinite}
+.l-visual:before{content:'';position:absolute;width:68%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#c9a75c18,transparent 68%);filter:blur(18px);animation:l-breathe 4.5s ease-in-out infinite}
+.l-emblem{animation:l-emblem 7s ease-in-out infinite;z-index:1}
+.l-feature:nth-child(2){transition-delay:.08s}.l-feature:nth-child(3){transition-delay:.16s}.l-feature:nth-child(4){transition-delay:.08s}.l-feature:nth-child(5){transition-delay:.16s}
+@keyframes l-pulse{50%{opacity:.35;box-shadow:0 0 2px #c8a65c}}@keyframes l-breathe{50%{transform:scale(1.18);opacity:.55}}@keyframes l-emblem{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(-4deg) translateY(-8px)}}
+@keyframes l-orbit{to{transform:rotate(360deg)}}@keyframes l-float{50%{transform:translateY(-9px)}}
+@media(max-width:760px){#landing{padding:16px 16px 42px}.l-hero{grid-template-columns:1fr;gap:24px;padding:70px 0 48px}.l-hero h1{font-size:clamp(48px,15vw,76px)}.l-visual{min-height:270px}.l-emblem{width:150px;height:150px}.l-emblem span{font-size:68px}.l-orbit{width:270px}.l-float.one{right:0;top:5px}.l-float.two{left:0;bottom:0}.l-stats{grid-template-columns:1fr 1fr;padding-bottom:56px}.l-stat.primary-stat{grid-column:1/-1}.l-features{grid-template-columns:1fr 1fr;padding-bottom:56px}.l-section-head{align-items:start;flex-direction:column}.l-section-head p{text-align:left}.l-bottom{flex-direction:column}.l-nav .l-btn{min-width:0;padding:10px 12px}}
+@media(max-width:420px){.l-features{grid-template-columns:1fr}.l-nav-actions .ghost{display:none}.l-stat{padding:17px;min-height:125px}}
+@media(prefers-reduced-motion:reduce){.l-orbit,.l-float,.l-emblem,.l-visual:before,.l-data-state:before{animation:none}.l-feature{opacity:1;transform:none}.roulette .digit-track{transition:none}}
+
+</style></head><body>
+<section id="landing" aria-label="ArenaFlow landing page">
+ <div class="l-wrap">
+  <header class="l-nav"><div class="l-brand"><span class="l-mark">AF</span> ARENAFLOW</div><div class="l-nav-actions"><button class="l-btn ghost" id="landingLogin">MASUK</button><button class="l-btn primary" id="landingStart">GUNAKAN OVERLAY</button></div></header>
+  <section class="l-hero"><div><span class="l-kicker">MLBB OVERLAY EXPERIENCE</span><h1>YOUR RANK.<br>YOUR STORY.</h1><p class="l-hero-copy">Pantau perjalanan rank Mobile Legends dengan overlay yang dirancang untuk tampil menonjol. Sinkronisasi akun, statistik pertandingan, win streak, dan progres bintang dalam satu tampilan.</p><div class="l-hero-cta"><button class="l-btn primary" id="heroStart">MULAI SEKARANG&nbsp; ↗</button><a class="l-btn ghost" href="#landingFeatures">JELAJAHI FITUR</a></div></div>
+   <div class="l-visual" aria-hidden="true"><div class="l-orbit"></div><div class="l-emblem"><span>AF</span></div><div class="l-float one">RANK TRACKING<b>LIVE SYNC</b></div><div class="l-float two">BUILT FOR STREAMERS<b>OBS READY</b></div></div>
+  </section>
+  <section class="l-stats" aria-label="Statistik ArenaFlow"><article class="l-stat primary-stat"><div class="l-stat-label">Total pengguna overlay</div><div class="l-stat-value" id="userCounter" aria-live="polite">379</div><span class="l-data-state" id="counterState">Menghubungkan statistik</span></article>
+   <article class="l-stat"><div class="l-stat-label">Overlay experience</div><div class="l-stat-value">24/7</div><small>Dirancang untuk menemani sesi bermainmu</small></article>
+   <article class="l-stat"><div class="l-stat-label">Platform support</div><div class="l-stat-value">OBS</div><small>Browser Source untuk kebutuhan streaming</small></article>
+  </section>
+  <section id="landingFeatures"><div class="l-section-head"><h2>Built for your progress</h2><p>Semua informasi penting pertandingan hadir dalam satu overlay yang ringkas dan mudah dikustomisasi.</p></div>
+   <div class="l-features">
+    <article class="l-feature"><div class="l-feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></svg></div><h3>Live Star Counter</h3><p>Pantau jumlah bintang rank dan progres target secara praktis.</p></article>
+    <article class="l-feature"><div class="l-feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></div><h3>Win &amp; Lose Tracker</h3><p>Catat hasil pertandingan dan lihat statistik sesi bermain.</p></article>
+    <article class="l-feature"><div class="l-feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4.2 0 7-2.8 7-6.5 0-2.7-1.5-4.7-4.2-7.5.1 2-1 3.2-2.1 3.8C12.4 7.8 10 4.8 7.5 3 8 7 5 9.4 5 14.5 5 18.8 7.8 22 12 22Z"/><path d="M12 22c-1.8 0-3-1.3-3-3.1 0-1.4.8-2.5 2.2-4 0 1.2.6 1.8 1.4 2.2.7-1.2 1.2-1.8 1.8-2.2.5 3.7-.4 7.1-2.4 7.1Z"/></svg></div><h3>Win Streak</h3><p>Tampilkan rangkaian kemenangan dengan animasi pilihan.</p></article>
+    <article class="l-feature"><div class="l-feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 8 4v6c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-4Z"/><path d="m8.5 12 2.3 2.3 4.8-5"/></svg></div><h3>Rank Tier Display</h3><p>Identitas tier rank tampil dengan desain yang menonjol.</p></article>
+    <article class="l-feature"><div class="l-feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 1M4 17l2 1a7 7 0 0 0 12.4-3"/></svg></div><h3>Account Sync</h3><p>Hubungkan akun MLBB untuk sinkronisasi data yang didukung.</p></article>
+    <article class="l-feature"><div class="l-feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 9l3 2-3 2M13 13h4"/></svg></div><h3>OBS Browser Source</h3><p>Gunakan tautan overlay untuk kebutuhan streaming desktop.</p></article>
+   </div>
+  </section>
+  <footer class="l-bottom"><span>© 2026 ARENAFLOW</span><span>PLAY SMART · TRACK YOUR PROGRESS</span></footer>
+ </div>
+</section>
+<main hidden>
 <h1>ARENAFLOW</h1><p>Counter MLBB, sinkronisasi akun, dan overlay OBS.</p>
 <section id="dash"><div class="hero" id="hero"></div><div class="st" id="stats"></div><h2>Nama pemain</h2><input id="name" maxlength="30" placeholder="Ketik nama Anda"><h2>Target aktif</h2><div id="gsum"></div></section>
 <section id="overlay" hidden>
@@ -249,7 +336,7 @@ draw();route();if(location.hash=='#akun')load();
 #lf .login-foot{margin-top:20px;padding-top:14px;border-top:1px solid #ffffff14;text-align:center;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#777}
 .login-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 22px}.login-tabs button{margin:0;padding:10px;font-size:11px}.login-tabs button.on{background:#eae6dc;color:#111;border-color:#eae6dc}.login-link{margin-top:8px!important;background:transparent!important;border-color:transparent!important;color:#ddd!important;text-transform:none!important;font-size:12px!important}.login-link:hover{text-decoration:underline}.login-label{display:block}
 #userLogout{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:96px;z-index:20;width:auto;padding:10px 12px}
-</style><dialog id="lg" open aria-labelledby="login-title"><form id="lf"><div class="login-mark" aria-hidden="true">AF</div><p class="login-kicker">Secure Account Access</p><h1 id="login-title">ARENAFLOW</h1><p class="login-copy" id="login-copy">Masuk atau daftar akun pengguna. Admin diverifikasi otomatis.</p><label class="login-label" for="lu">Username</label><input id="lu" autocomplete="username" placeholder="Username" aria-label="Username" required autofocus><label class="login-label" for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required><button id="loginSubmit" type="submit">Masuk</button><button id="registerToggle" class="login-link" type="button">Belum punya akun? Daftar</button><p id="lm" role="alert" aria-live="polite"></p><p class="login-foot">Akun pengguna · akses admin otomatis</p></form></dialog>
+</style><dialog id="lg" aria-labelledby="login-title"><form id="lf"><div class="login-mark" aria-hidden="true">AF</div><p class="login-kicker">Secure Account Access</p><h1 id="login-title">ARENAFLOW</h1><p class="login-copy" id="login-copy">Masuk atau daftar akun pengguna. Admin diverifikasi otomatis.</p><label class="login-label" for="lu">Username</label><input id="lu" autocomplete="username" placeholder="Username" aria-label="Username" required autofocus><label class="login-label" for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required><button id="loginSubmit" type="submit">Masuk</button><button id="registerToggle" class="login-link" type="button">Belum punya akun? Daftar</button><p id="lm" role="alert" aria-live="polite"></p><p class="login-foot">Akun pengguna · akses admin otomatis</p></form></dialog>
 <button id="adb" hidden>Admin</button><button id="userLogout" hidden>Keluar akun</button>
 <dialog id="afadm"><b>ARENAFLOW / ADMIN CONTROL</b>
 <section class="admsec"><h3>API PROVIDER MANAGEMENT</h3><p class="admnote">Pilih provider global atau aktifkan failover otomatis. Pengaturan ini berlaku untuk seluruh pengguna.</p>
@@ -262,11 +349,65 @@ draw();route();if(location.hash=='#akun')load();
 <section class="admsec"><h3>ERROR REPORTS</h3><div id="apiLogs" class="apilogs">Belum ada laporan.</div><button id="apiReset" type="button">Reset status provider</button></section>
 <section class="admsec"><h3>MAINTENANCE</h3><label><input type="checkbox" value="akun"> Akun MLBB (API)</label><label><input type="checkbox" value="overlay"> Overlay OBS</label><label><input type="checkbox" value="vip"> Antrean VIP</label><button id="ads">Simpan maintenance</button></section>
 <button id="adx">Tutup</button><button id="ado">Logout</button><p id="adm" role="status"></p></dialog>
+
+<script>
+(()=> {
+ const node=document.getElementById('userCounter'),state=document.getElementById('counterState');
+ if(!node||!state)return;
+ let current=null;
+ const fmt=n=>Math.max(0,Math.floor(Number(n)||0)).toLocaleString('id-ID');
+ function render(value,animate=true){
+   const chars=fmt(value),old=[...node.querySelectorAll('.digit')];
+   const frag=document.createDocumentFragment();let digitIndex=0;
+   for(const ch of chars){
+     if(ch==='.') {const s=document.createElement('span');s.className='sep';s.textContent='.';frag.append(s);continue;}
+     const wrap=document.createElement('span');wrap.className='digit';
+     const track=document.createElement('span');track.className='digit-track';
+     const previous=old[digitIndex]?.querySelector('.digit-track');
+     const prevValue=previous?Number(previous.dataset.value||0):Number(ch);
+     const target=Number(ch);
+     const start=animate?(prevValue===target?target:prevValue):target;
+     for(let k=0;k<24;k++){const d=document.createElement('span');d.textContent=String((start+k)%10);track.append(d);}
+     track.dataset.value=String(target);
+     wrap.append(track);frag.append(wrap);
+     const y=animate?(12+(target-start+10)%10):0;
+     if(animate){track.style.transform=`translateY(-${y*1.05}em)`;requestAnimationFrame(()=>requestAnimationFrame(()=>{track.style.transform=`translateY(-${(12+(target-start+10)%10)*1.05}em)`;}));}
+     else track.style.transform=`translateY(0)`;
+     digitIndex++;
+   }
+   node.replaceChildren(frag);
+   // Normalize the visible rolling wheel after transition so future updates start on the shown digit.
+   if(animate)setTimeout(()=>{[...node.querySelectorAll('.digit-track')].forEach(t=>{const v=Number(t.dataset.value||0);t.style.transition='none';t.innerHTML='';for(let k=0;k<12;k++){const d=document.createElement('span');d.textContent=String((v+k)%10);t.append(d)}t.style.transform='translateY(0)';void t.offsetHeight;t.style.transition='transform 1.25s cubic-bezier(.16,1,.3,1)';});},1350);
+ }
+ async function update(){
+   try{
+     const response=await fetch('/api/public-stats',{cache:'no-store'});
+     if(!response.ok)throw new Error('stats unavailable');
+     const data=await response.json();
+     if(data.overlayUsers!==null&&data.overlayUsers!==undefined&&Number.isFinite(Number(data.overlayUsers))){
+       const next=Math.max(0,Number(data.overlayUsers));
+       render(next,true);current=next;
+       state.textContent='LIVE · PENGGUNA OVERLAY TERDAFTAR';
+       state.style.color='#8ccba4';
+     }else throw new Error('invalid stats');
+   }catch{
+     node.textContent='--';current=null;
+     state.textContent='STATISTIK BELUM TERSEDIA';state.style.color='#a39d91';
+   }
+ }
+ if(current!==null)render(current,false);
+ const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');revealObserver.unobserve(entry.target)}}),{threshold:.14});
+ document.querySelectorAll('.l-feature').forEach(card=>revealObserver.observe(card));
+ setTimeout(update,450);
+ setInterval(update,30000);
+})();
+</script>
+
 <script>(()=>{
 const q=id=>document.getElementById(id),boxes=[...q('afadm').querySelectorAll('input[type="checkbox"]')];
 const call=async(a,body)=>{const r=await fetch('/api/local/'+a,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),j=await r.json();if(!r.ok)throw Error(j.error);return j};
 const apply=off=>boxes.forEach(b=>{b.checked=!!off[b.value];q(b.value).classList.toggle('mt',b.checked)});
-const login=m=>{q('lm').textContent=m||'';q('lg').open||q('lg').showModal()};
+const login=m=>{q('lm').textContent=m||'';if(!q('lg').open)q('lg').showModal()};
 const statusText=s=>({online:'ONLINE',degraded:'DEGRADED',unknown:'UNKNOWN',not_configured:'NOT CONFIGURED',disabled:'DISABLED'}[s]||String(s||'UNKNOWN').toUpperCase());
 async function loadProviders(){try{const d=await call('api-status');q('apiMode').value=d.mode;q('apiSelected').value=d.selected;q('apiThreshold').value=d.failThreshold;q('apiCooldown').value=d.cooldownSeconds;
 for(const id of ['rone','kazumi']){const p=d.providers[id];q(id+'Status').textContent=statusText(p.lastStatus);q(id+'Status').className='pill '+(p.lastStatus==='online'?'good':p.lastStatus==='degraded'?'bad':'');q(id+'Meta').textContent=(p.configured?'Configured':'Belum dikonfigurasi')+' · sukses '+(p.totalSuccess||0)+' · error '+(p.totalErrors||0)+(id==='kazumi'?' · sync akun '+(p.personalSuccess||0)+' sukses / '+(p.personalErrors||0)+' error':'')+(p.lastError?' · '+p.lastError:'')}
@@ -274,7 +415,7 @@ q('apiActive').textContent='Mode: '+d.mode.toUpperCase()+' · Provider aktif: '+
 q('apiLogs').innerHTML=(d.logs||[]).slice(0,15).map(l=>`<div class="apilog"><b>${String(l.provider||'system').toUpperCase()}</b> · ${String(l.result||'info').toUpperCase()}<small>${new Date(l.at).toLocaleString('id-ID')} · ${String(l.message||'').replace(/[<>]/g,'')}</small>${l.action?'<small>'+l.action+'</small>':''}</div>`).join('')||'Belum ada laporan.';
 }catch(e){q('apiActive').textContent=e.message}}
 let logged=false;
-call('session').then(j=>{if(!j.authenticated){login();return}logged=!!j.admin;q('lg').close();q('adb').hidden=!j.admin;q('userLogout').hidden=!(j.user||j.admin);if(j.admin){apply(j.off);loadProviders()}}).catch(()=>login('Server tidak bisa dihubungi.'));
+const enterApp=()=>{q('landing').hidden=true;q('main')?.removeAttribute('hidden');document.querySelector('body > main').hidden=false};q('landingLogin').onclick=()=>login();q('landingStart').onclick=()=>login();q('heroStart').onclick=()=>login();call('session').then(j=>{if(!j.authenticated){q('landing').hidden=false;return}logged=!!j.admin;q('lg').close();enterApp();q('adb').hidden=!j.admin;q('userLogout').hidden=!(j.user||j.admin);if(j.admin){apply(j.off);loadProviders()}}).catch(()=>{q('landing').hidden=false});
 let authMode='user-login';const setAuthMode=mode=>{authMode=mode;q('login-copy').textContent=mode==='register'?'Buat akun pengguna biasa untuk membuka dashboard.':'Masuk ke akun pengguna; akun admin diverifikasi otomatis.';q('loginSubmit').textContent=mode==='register'?'Buat akun':'Masuk';q('registerToggle').textContent=mode==='register'?'Sudah punya akun? Masuk':'Belum punya akun? Daftar';q('lp').autocomplete=mode==='register'?'new-password':'current-password';q('lm').textContent=''};q('registerToggle').onclick=()=>setAuthMode(authMode==='register'?'user-login':'register');q('lf').onsubmit=async e=>{e.preventDefault();q('lm').textContent='Memeriksa...';const endpoint=authMode==='register'?'user-register':'app-login';const body={username:q('lu').value,password:q('lp').value};try{await call(endpoint,body);location.reload()}catch(x){q('lm').textContent=x.message}};
 q('adb').onclick=()=>{q('adm').textContent='';q('afadm').showModal();loadProviders()};q('adx').onclick=()=>q('afadm').close();
 q('ads').onclick=async()=>{const off=Object.fromEntries(boxes.map(b=>[b.value,b.checked]));try{await call('maintenance',off);apply(off);q('adm').textContent='Pengaturan maintenance tersimpan.'}catch(x){q('adm').textContent=x.message}};
