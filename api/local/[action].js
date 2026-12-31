@@ -7,6 +7,7 @@ const { newToken, ownerKey, run, runUsers } = require('../_db');
 const { accountWithProvider, readConfig } = require('../_providers');
 const providers = require('../_providers');
 const accounts = require('../_accounts');
+const { renderOverlay } = require('../_render');
 
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -73,7 +74,7 @@ function ownerFor(req, res, create = true) {
 
 async function kazumiRowFor(user) {
   const key = ownerKey(`user:${user.id}`);
-  const rows = await run(t => t.select('id,owner_key,user_id,overlay_id,kazumi_game_id,kazumi_server_id,kazumi_data,kazumi_synced_at,kazumi_last_attempt_at,kazumi_last_error').eq('owner_key', key));
+  const rows = await run(t => t.select('id,owner_key,user_id,overlay_id,kazumi_game_id,kazumi_server_id,kazumi_data,kazumi_synced_at,kazumi_last_attempt_at,kazumi_last_error,state,animation_settings').eq('owner_key', key));
   const row = rows[0] || null;
   if (!row) return { key, row: null };
   if (row.user_id && row.user_id !== user.id) throw Object.assign(new Error('Data akun tidak dimiliki pengguna ini.'), { status: 403 });
@@ -87,6 +88,7 @@ function kazumiSnapshot(row, extra = {}) {
     role_id: row?.kazumi_game_id || null, zone_id: row?.kazumi_server_id || null,
     account: row?.kazumi_data || null, synced_at: row?.kazumi_synced_at || null,
     error: row?.kazumi_last_error || null,
+    auto: row?.state?.auto || null,
     overlay_path: row?.overlay_id ? `/api/overlay/${row.overlay_id}` : null,
     ...extra
   };
@@ -153,6 +155,19 @@ function kazumiMatchAnimation(row, previous, next) {
   return frames ? { id, f: frames, d: duration } : { id, b: result, t: 'banner', d: duration };
 }
 
+// Catat match baru di server supaya overlay berubah walau halaman web ditutup.
+function applyKazumiMatches(state, previous, next) {
+  const count = v => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : null);
+  const [ow, ol, nw, nl] = [previous?.win, previous?.lose, next?.win, next?.lose].map(count);
+  if ([ow, ol, nw, nl].includes(null) || nw < ow || nl < ol) return { state, results: [] };
+  // Jika lebih dari satu match, jumlahnya tepat tetapi urutannya tidak diketahui.
+  const results = [...Array(Math.min(50, nl - ol)).fill('L'), ...Array(Math.min(50, nw - ow)).fill('W')];
+  if (!results.length) return { state, results };
+  let seq = Number(state.auto?.seq) || 0;
+  const log = [...(state.auto?.log || []), ...results.map(r => ({ seq: ++seq, r }))].slice(-200);
+  return { state: { ...state, auto: { seq, log }, autoSeq: seq }, results };
+}
+
 const kazumiRefreshes = new Map();
 async function refreshKazumi(user, force = false) {
   const { key, row } = await kazumiRowFor(user);
@@ -194,6 +209,14 @@ async function refreshKazumi(user, force = false) {
         kazumi_synced_at: syncedAt, kazumi_last_error: null
       };
       if (matchAnimation) updateValues.anim = matchAnimation;
+      // Baca ulang state terbaru, pengaturan bisa berubah selama request provider.
+      const fresh = (await kazumiRowFor(user)).row;
+      if (fresh?.state) {
+        const applied = applyKazumiMatches(fresh.state, row.kazumi_data, data);
+        const rendered = renderOverlay(applied.state, data, applied.results);
+        updateValues.state = rendered.state;
+        updateValues.html = rendered.html;
+      }
       const persisted = await run(t => t.update(updateValues).eq('owner_key', key).eq('user_id', user.id)
         .eq('kazumi_game_id', row.kazumi_game_id).eq('kazumi_server_id', row.kazumi_server_id)
         .eq('kazumi_last_attempt_at', attemptedAt).select('id'));
@@ -368,8 +391,22 @@ module.exports = async function handler(req, res) {
         await save({ owner_key, ...userRef, overlay_id: newToken() });
         return json(res, 200, { ok: true });
       }
-      const { overlay_id } = await save({ ...toRow(body), owner_key, ...userRef });
-      return json(res, 200, { path: `/api/overlay/${overlay_id}` });
+      const values = toRow(body);
+      let auto = null;
+      if (user && values.state) {
+        const { row } = await kazumiRowFor(user);
+        if (row?.kazumi_data) {
+          // Gabungkan match yang dicatat server tetapi belum diketahui browser ini.
+          auto = row.state?.auto || { seq: 0, log: [] };
+          const seen = Number(values.state.autoSeq) || 0;
+          const missed = auto.log.filter(x => x.seq > seen).map(x => x.r);
+          const rendered = renderOverlay({ ...values.state, auto, autoSeq: auto.seq }, row.kazumi_data, missed);
+          values.state = rendered.state;
+          values.html = rendered.html;
+        }
+      }
+      const { overlay_id } = await save({ ...values, owner_key, ...userRef });
+      return json(res, 200, { path: `/api/overlay/${overlay_id}`, auto });
     }
 
     if (action === 'delete') {
