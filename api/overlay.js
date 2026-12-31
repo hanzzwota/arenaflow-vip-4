@@ -80,16 +80,18 @@ module.exports = async function handler(req, res) {
   if (!/^[a-f0-9]{48}$/.test(token || '') || parts.length > 3) return json(res, 404, { error: 'Link overlay tidak valid.' });
   try {
     if (req.method !== 'GET') return json(res, 405, { error: 'Metode tidak didukung.' });
-    let [state] = await run(t => t.select('html,vip_html,anim,kazumi_data,kazumi_synced_at,user_id').eq('overlay_id', token).eq('is_active', true));
+    let [state] = await run(t => t.select('html,vip_html,anim,kazumi_data,kazumi_synced_at,kazumi_last_attempt_at,kazumi_game_id,kazumi_server_id,user_id').eq('overlay_id', token).eq('is_active', true));
     if (!state) return json(res, 404, { error: 'Link overlay tidak ditemukan atau sudah diganti.' });
-    // OBS/browser source menjadi pemicu sinkronisasi. Halaman Akun tidak perlu dibuka.
-    // Refresh Kazumi dibatasi oleh kazumi_synced_at / kazumi_last_attempt_at di backend.
-    if ((mode === 'data' || (mode === 'vip' && parts[2] === 'data')) && state.user_id && state.kazumi_data) {
-      const age = Date.now() - Date.parse(state.kazumi_synced_at || '');
-      if (!Number.isFinite(age) || age >= 15000) {
+    // OBS Browser Source menjadi pemicu sinkronisasi. Tidak bergantung pada halaman Akun.
+    // Pakai waktu percobaan (bukan waktu sukses), agar error provider tidak membuat request berulang.
+    const isOverlayData = mode === 'data' || (mode === 'vip' && parts[2] === 'data');
+    if (isOverlayData && state.kazumi_game_id && state.kazumi_server_id) {
+      const lastAttempt = Date.parse(state.kazumi_last_attempt_at || '');
+      const due = !Number.isFinite(lastAttempt) || Date.now() - lastAttempt >= 15000;
+      if (due) {
         try {
-          await localActions.refreshKazumiForUser({ id: state.user_id });
-          [state] = await run(t => t.select('html,vip_html,anim,kazumi_data,kazumi_synced_at,user_id').eq('overlay_id', token).eq('is_active', true));
+          await localActions.refreshKazumiForOverlay(token);
+          [state] = await run(t => t.select('html,vip_html,anim,kazumi_data,kazumi_synced_at,kazumi_last_attempt_at,kazumi_game_id,kazumi_server_id,user_id').eq('overlay_id', token).eq('is_active', true));
         } catch (syncError) {
           // Overlay tetap menyajikan data valid terakhir jika provider sedang gagal.
           console.error('Overlay Kazumi background sync:', syncError.message);
