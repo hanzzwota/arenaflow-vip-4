@@ -1,4 +1,4 @@
-const { run } = require('./_db');
+const { runUsers } = require('./_db');
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'public, s-maxage=20, stale-while-revalidate=40');
@@ -13,7 +13,7 @@ module.exports = async function handler(req, res) {
     const pageSize = 1000;
     let from = 0;
     while (true) {
-      const rows = await run(t => t
+      const rows = await runUsers(t => t
         .select('user_id')
         .eq('is_active', true)
         .not('user_id', 'is', null)
