@@ -106,7 +106,7 @@ async function rone(path, body, jwt) {
       lastError = error;
     }
   }
-  throw lastError || new Error('API Rone tidak merespons. Coba lagi beberapa saat.');
+  throw lastError || new Error('API AF V2 tidak merespons. Coba lagi beberapa saat.');
 }
 
 module.exports = {

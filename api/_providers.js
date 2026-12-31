@@ -9,7 +9,7 @@ const DEFAULTS = {
   cooldownSeconds: 120,
   providers: {
     rone: { enabled: true, consecutiveFailures: 0, totalSuccess: 0, totalErrors: 0, personalSuccess: 0, personalErrors: 0, lastStatus: 'unknown', lastError: null, lastSuccessAt: null, lastErrorAt: null, cooldownUntil: null },
-    kazumi: { enabled: true, consecutiveFailures: 0, totalSuccess: 0, totalErrors: 0, personalSuccess: 0, personalErrors: 0, lastStatus: 'not_configured', lastError: 'KAZUMI_API_URL belum dikonfigurasi.', lastSuccessAt: null, lastErrorAt: null, cooldownUntil: null }
+    kazumi: { enabled: true, consecutiveFailures: 0, totalSuccess: 0, totalErrors: 0, personalSuccess: 0, personalErrors: 0, lastStatus: 'not_configured', lastError: 'URL API AF V1 belum dikonfigurasi.', lastSuccessAt: null, lastErrorAt: null, cooldownUntil: null }
   },
   logs: []
 };
@@ -31,7 +31,7 @@ async function readConfig() {
   cfg.cooldownSeconds = clamp(cfg.cooldownSeconds, 30, 3600, 120);
   if (!process.env.KAZUMI_API_URL) {
     cfg.providers.kazumi.lastStatus = 'not_configured';
-    cfg.providers.kazumi.lastError = 'KAZUMI_API_URL belum dikonfigurasi.';
+    cfg.providers.kazumi.lastError = 'URL API AF V1 belum dikonfigurasi.';
   }
   return cfg;
 }
@@ -48,7 +48,7 @@ function publicConfig(cfg) {
     cooldownSeconds: cfg.cooldownSeconds,
     providers: Object.fromEntries(['rone', 'kazumi'].map(id => [id, {
       ...cfg.providers[id], configured: id === 'rone' || !!process.env.KAZUMI_API_URL,
-      endpoint: id === 'kazumi' ? (process.env.KAZUMI_API_URL ? 'Kazumi service configured' : 'Belum dikonfigurasi') : 'Rone Arena API'
+      endpoint: id === 'kazumi' ? (process.env.KAZUMI_API_URL ? 'AF V1 service configured' : 'Belum dikonfigurasi') : 'AF V2'
     }])),
     logs: cfg.logs.slice(0, 25)
   };
@@ -57,7 +57,7 @@ async function updateConfig(input) {
   const cfg = await readConfig();
   if (!['auto', 'manual'].includes(input.mode)) throw Object.assign(new Error('Mode API tidak valid.'), { status: 400 });
   if (!['rone', 'kazumi'].includes(input.selected)) throw Object.assign(new Error('Provider tidak valid.'), { status: 400 });
-  if (input.selected === 'kazumi' && !process.env.KAZUMI_API_URL) throw Object.assign(new Error('Kazumi belum dikonfigurasi. Isi KAZUMI_API_URL terlebih dahulu.'), { status: 400 });
+  if (input.selected === 'kazumi' && !process.env.KAZUMI_API_URL) throw Object.assign(new Error('AF V1 belum dikonfigurasi. Isi URL API AF V1 terlebih dahulu.'), { status: 400 });
   cfg.mode = input.mode;
   cfg.selected = input.selected;
   cfg.preferred = input.selected;
@@ -93,7 +93,7 @@ async function report(provider, ok, error, options = {}) {
       }
     }
   }
-  cfg.logs.unshift({ at: new Date(now).toISOString(), provider, result: ok ? 'success' : 'error', message: personal ? (ok ? 'Sinkronisasi akun Kazumi berhasil' : String(error?.message || error || 'Sinkronisasi akun Kazumi gagal').slice(0, 220)) : ok ? 'Request berhasil' : p.lastError, action: personal ? 'Sinkronisasi akun pengguna' : !ok && cfg.active !== provider ? `Failover ke ${cfg.active}` : null });
+  cfg.logs.unshift({ at: new Date(now).toISOString(), provider, result: ok ? 'success' : 'error', message: personal ? (ok ? 'Sinkronisasi akun AF V1 berhasil' : String(error?.message || error || 'Sinkronisasi akun AF V1 gagal').slice(0, 220)) : ok ? 'Request berhasil' : p.lastError, action: personal ? 'Sinkronisasi akun pengguna' : !ok && cfg.active !== provider ? `Failover ke ${cfg.active}` : null });
   cfg.logs = cfg.logs.slice(0, 40);
   await writeConfig(cfg);
 }
@@ -108,11 +108,11 @@ function kazumiMessage(value) {
       if (message) return message;
     }
   }
-  try { return JSON.stringify(value); } catch { return 'Respons Kazumi tidak dapat dibaca.'; }
+  try { return JSON.stringify(value); } catch { return 'Respons AF V1 tidak dapat dibaca.'; }
 }
 
 function normalizeKazumi(payload) {
-  const invalid = () => { throw new Error('Respons Kazumi belum berisi rank akun yang dikenali. Periksa format respons endpoint /api/data.'); };
+  const invalid = () => { throw new Error('Respons AF V1 belum berisi rank akun yang dikenali. Periksa format respons endpoint /api/data.'); };
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) invalid();
 
   // API dapat membungkus profil di dalam data/result/player/account.
@@ -172,7 +172,7 @@ function normalizeKazumi(payload) {
 
 async function fetchKazumi(roleId, zoneId) {
   const base = String(process.env.KAZUMI_API_URL || '').replace(/\/+$/, '');
-  if (!base) throw new Error('Kazumi belum dikonfigurasi.');
+  if (!base) throw new Error('AF V1 belum dikonfigurasi.');
   const url = new URL(base + '/api/data');
   url.searchParams.set('id', String(roleId));
   url.searchParams.set('server', String(zoneId));
@@ -180,9 +180,9 @@ async function fetchKazumi(roleId, zoneId) {
   const raw = await response.text();
   let data;
   try { data = JSON.parse(raw); }
-  catch { throw new Error(`Kazumi mengirim respons bukan JSON (HTTP ${response.status}).`); }
-  if (!response.ok) throw new Error(kazumiMessage(data?.error ?? data?.message ?? data?.msg) || `Kazumi HTTP ${response.status}`);
-  if (data?.success === false || data?.ok === false) throw new Error(kazumiMessage(data.error ?? data.message ?? data.msg) || 'Kazumi gagal mengambil data akun.');
+  catch { throw new Error(`AF V1 mengirim respons bukan JSON (HTTP ${response.status}).`); }
+  if (!response.ok) throw new Error(kazumiMessage(data?.error ?? data?.message ?? data?.msg) || `AF V1 HTTP ${response.status}`);
+  if (data?.success === false || data?.ok === false) throw new Error(kazumiMessage(data.error ?? data.message ?? data.msg) || 'AF V1 gagal mengambil data akun.');
   return normalizeKazumi(data);
 }
 function rankLevel(data) {
@@ -217,7 +217,7 @@ async function accountWithProvider({ jwt, roleId, zoneId, roneAccount }) {
     await safeReport('kazumi', true);
     return {
       connected: true, provider: 'kazumi',
-      info: { name: 'Data dari Kazumi', rank_level: rankLevel(data), rank_name: data.rank, win: Number(data.win || 0), lose: Number(data.lose || 0), win_rate: Number(data.wr || 0) },
+      info: { name: 'Data dari AF V1', rank_level: rankLevel(data), rank_name: data.rank, win: Number(data.win || 0), lose: Number(data.lose || 0), win_rate: Number(data.wr || 0) },
       matches: [], providerStats: data
     };
   };
@@ -248,7 +248,7 @@ async function resetConfig() {
   for (const id of ['rone', 'kazumi']) {
     cfg.providers[id].consecutiveFailures = 0;
     cfg.providers[id].lastStatus = id === 'kazumi' && !process.env.KAZUMI_API_URL ? 'not_configured' : 'unknown';
-    cfg.providers[id].lastError = id === 'kazumi' && !process.env.KAZUMI_API_URL ? 'KAZUMI_API_URL belum dikonfigurasi.' : null;
+    cfg.providers[id].lastError = id === 'kazumi' && !process.env.KAZUMI_API_URL ? 'URL API AF V1 belum dikonfigurasi.' : null;
     cfg.providers[id].cooldownUntil = null;
   }
   cfg.logs.unshift({ at: new Date().toISOString(), provider: 'system', result: 'info', message: 'Status provider direset oleh admin.' });

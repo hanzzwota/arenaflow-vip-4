@@ -113,7 +113,7 @@ async function saveKazumi(user, key, roleId, zoneId, account, syncedAt) {
     kazumi_data: { ...account, game_id: roleId, zone_id: zoneId },
     kazumi_synced_at: syncedAt, kazumi_last_attempt_at: null, kazumi_last_error: null
   };
-  // Update only Kazumi columns on an existing row so its overlay ID/configuration survives.
+  // Update only AF V1 columns on an existing row so its overlay ID/configuration survives.
   const saved = existing.length
     ? await run(t => t.update(values).eq('owner_key', key).select('overlay_id').single())
     : await run(t => t.insert({ owner_key: key, ...values }).select('overlay_id').single());
@@ -171,7 +171,7 @@ function applyKazumiMatches(state, previous, next) {
 const kazumiRefreshes = new Map();
 async function refreshKazumi(user, force = false) {
   const { key, row } = await kazumiRowFor(user);
-  if (!row?.kazumi_data) throw Object.assign(new Error('Akun Kazumi belum dihubungkan.'), { status: 409 });
+  if (!row?.kazumi_data) throw Object.assign(new Error('Akun AF V1 belum dihubungkan.'), { status: 409 });
   const now = Date.now(), lastSuccess = Date.parse(row.kazumi_synced_at || ''), lastAttempt = Date.parse(row.kazumi_last_attempt_at || '');
   if (Number.isFinite(lastAttempt) && now - lastAttempt < 15000) return kazumiSnapshot(row, { cached: true });
   if (!force && Number.isFinite(lastSuccess) && now - lastSuccess < 15000) return kazumiSnapshot(row, { cached: true });
@@ -191,12 +191,12 @@ async function refreshKazumi(user, force = false) {
     try { data = await providers.fetchKazumi(row.kazumi_game_id, row.kazumi_server_id); }
     catch (error) {
       await kazumiTelemetry(false, error);
-      const message = String(error.message || 'Kazumi gagal mengambil data.').slice(0, 220);
+      const message = String(error.message || 'AF V1 gagal mengambil data.').slice(0, 220);
       try {
         await run(t => t.update({ kazumi_last_error: message }).eq('owner_key', key).eq('user_id', user.id)
           .eq('kazumi_game_id', row.kazumi_game_id).eq('kazumi_server_id', row.kazumi_server_id)
           .eq('kazumi_last_attempt_at', attemptedAt));
-      } catch (saveError) { console.error('Kazumi error status:', saveError.message); }
+      } catch (saveError) { console.error('AF V1 error status:', saveError.message); }
       const latest = await kazumiRowFor(user);
       return kazumiSnapshot(latest.row, { stale: true, error: message });
     }
@@ -225,8 +225,8 @@ async function refreshKazumi(user, force = false) {
         return kazumiSnapshot(latest.row, { cached: true });
       }
     } catch (error) {
-      console.error('Kazumi sync persistence:', error.message);
-      return kazumiSnapshot(row, { stale: true, error: 'Data Kazumi berhasil diambil, tetapi penyimpanan belum berhasil. Data terakhir tetap digunakan.' });
+      console.error('AF V1 sync persistence:', error.message);
+      return kazumiSnapshot(row, { stale: true, error: 'Data AF V1 berhasil diambil, tetapi penyimpanan belum berhasil. Data terakhir tetap digunakan.' });
     }
     const latest = await kazumiRowFor(user);
     return kazumiSnapshot(latest.row, { refreshed: true });
@@ -244,7 +244,7 @@ async function refreshKazumiForOverlay(overlayId) {
   ).eq('overlay_id', overlayId).eq('is_active', true));
   const row = rows[0];
   if (!row || !row.kazumi_game_id || !row.kazumi_server_id) {
-    return { connected: false, skipped: true, reason: 'Kazumi belum terhubung pada overlay ini.' };
+    return { connected: false, skipped: true, reason: 'AF V1 belum terhubung pada overlay ini.' };
   }
 
   let userId = row.user_id;
@@ -290,7 +290,7 @@ module.exports = async function handler(req, res) {
 
     if (action === 'kazumi-status' && method === 'GET') {
       const user = accounts.currentUser(req);
-      if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk melihat koneksi Kazumi.' });
+      if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk melihat koneksi AF V1.' });
       const { row } = await kazumiRowFor(user);
       return json(res, 200, kazumiSnapshot(row));
     }
@@ -327,7 +327,7 @@ module.exports = async function handler(req, res) {
 
     if (action === 'kazumi-account') {
       const user = accounts.currentUser(req);
-      if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk menghubungkan Kazumi.' });
+      if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk menghubungkan AF V1.' });
       const { roleId, zoneId } = inputIds(body);
       const { key } = await kazumiRowFor(user);
       let data;
@@ -335,7 +335,7 @@ module.exports = async function handler(req, res) {
         data = await providers.fetchKazumi(roleId, zoneId);
       } catch (error) {
         await kazumiTelemetry(false, error);
-        return json(res, 502, { error: error.message || 'Kazumi gagal mengambil data. Data akun sebelumnya tetap tersimpan.' });
+        return json(res, 502, { error: error.message || 'AF V1 gagal mengambil data. Data akun sebelumnya tetap tersimpan.' });
       }
       await kazumiTelemetry(true);
       const syncedAt = new Date().toISOString();
@@ -345,13 +345,13 @@ module.exports = async function handler(req, res) {
 
     if (action === 'kazumi-refresh') {
       const user = accounts.currentUser(req);
-      if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk menyinkronkan Kazumi.' });
+      if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk menyinkronkan AF V1.' });
       return json(res, 200, await refreshKazumi(user, body.force === true));
     }
 
     if (action === 'kazumi-disconnect') {
       const user = accounts.currentUser(req);
-      if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk memutuskan Kazumi.' });
+      if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk memutuskan AF V1.' });
       const { key, row } = await kazumiRowFor(user);
       if (row) await run(t => t.update({
         kazumi_game_id: null, kazumi_server_id: null, kazumi_data: null,
@@ -423,6 +423,6 @@ module.exports = async function handler(req, res) {
   }
 };
 
-// Dipakai endpoint overlay OBS untuk menyegarkan Kazumi tanpa halaman Akun terbuka.
+// Dipakai endpoint overlay OBS untuk menyegarkan AF V1 tanpa halaman Akun terbuka.
 module.exports.refreshKazumiForUser = user => refreshKazumi(user, false);
 module.exports.refreshKazumiForOverlay = overlayId => refreshKazumiForOverlay(overlayId);
