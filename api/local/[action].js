@@ -124,7 +124,7 @@ async function refreshKazumi(user, force = false) {
   if (!row?.kazumi_data) throw Object.assign(new Error('Akun Kazumi belum dihubungkan.'), { status: 409 });
   const now = Date.now(), lastSuccess = Date.parse(row.kazumi_synced_at || ''), lastAttempt = Date.parse(row.kazumi_last_attempt_at || '');
   if (Number.isFinite(lastAttempt) && now - lastAttempt < 15000) return kazumiSnapshot(row, { cached: true });
-  if (!force && Number.isFinite(lastSuccess) && now - lastSuccess < 55000) return kazumiSnapshot(row, { cached: true });
+  if (!force && Number.isFinite(lastSuccess) && now - lastSuccess < 15000) return kazumiSnapshot(row, { cached: true });
   if (kazumiRefreshes.has(key)) return kazumiRefreshes.get(key);
   const task = (async () => {
     const attemptedAt = new Date().toISOString();
