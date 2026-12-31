@@ -27,6 +27,10 @@ async function flags() {
 // true = permintaan sudah dijawab di sini
 async function guard(req, res, action) {
   const body = req.body || {};
+  // Sesi akun MLBB (OTP) tersimpan per browser, jadi diputus setiap ganti atau keluar akun.
+  if (req.method === 'POST' && ['app-login', 'app-logout', 'user-login', 'user-logout', 'user-register', 'admin-logout'].includes(action)) {
+    ['af_jwt', 'af_own_jwt', 'af_own_ids'].forEach(name => clearCookie(res, name));
+  }
   if (action === 'session') {
     const admin = isAdmin(req);
     const user = !!accounts.currentUser(req);
