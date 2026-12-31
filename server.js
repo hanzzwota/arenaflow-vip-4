@@ -3,6 +3,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const local = require('./api/local/[action].js');
 const overlay = require('./api/overlay.js');
+const publicStats = require('./api/public-stats.js');
 const PORT = Number(process.env.PORT || 3000);
 
 http.createServer(async (req, res) => {
@@ -15,6 +16,7 @@ http.createServer(async (req, res) => {
       return reply(200, fs.readFileSync(__dirname + '/index.html'));
     }
     if (pathname.startsWith('/api/overlay/')) return await overlay(req, res);
+    if (pathname === '/api/public-stats') return await publicStats(req, res);
     if (!pathname.startsWith('/api/local/')) return reply(404, 'Rute tidak ditemukan');
     let raw = '';
     for await (const chunk of req) {
