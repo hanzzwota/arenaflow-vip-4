@@ -391,9 +391,12 @@ draw();route();if(location.hash=='#akun')load();
        state.style.color='#8ccba4';
      }else throw new Error('invalid stats');
    }catch{
-     node.textContent='--';current=null;
-     state.textContent='STATISTIK BELUM TERSEDIA';state.style.color='#a39d91';
-   }
+  if(current===null) node.textContent='--';
+  state.textContent=current===null
+    ? 'STATISTIK BELUM TERSEDIA'
+    : 'KONEKSI TERGANGGU · DATA TERAKHIR';
+  state.style.color='#a39d91';
+}
  }
  if(current!==null)render(current,false);
  const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');revealObserver.unobserve(entry.target)}}),{threshold:.14});
