@@ -14,11 +14,11 @@ module.exports = async function handler(req, res) {
     let from = 0;
     while (true) {
       const rows = await runUsers(t => t
-        .select('user_id')
+        .select('id')
         .eq('is_active', true)
         .not('user_id', 'is', null)
         .range(from, from + pageSize - 1));
-      for (const row of rows || []) if (row.user_id) ids.add(row.user_id);
+      for (const row of rows || []) if (row.id) ids.add(row.id);
       if (!rows || rows.length < pageSize) break;
       from += pageSize;
       if (from >= 100000) break;
