@@ -16,11 +16,13 @@ function load() {
     cut('const E={', '\nlet S={'),
     cut('function rankInfo(', '\nif(S.rid==null'),
     cut('function draw(){', "\n$('tier').value=S.t;") + '\n}',
+    // Tampilan tambahan: warna, sudut bingkai, emblem, badge WIN STREAK.
+    'function decorate(st){' + cut("const u=S.u,o=$('ov');", "\n['auto','m','h','s']") + '}',
     cut('const displayValue=', '\nconst row=')
   ].join('\n');
   const context = { S: null, node: null };
   vm.createContext(context);
-  vm.runInContext('const $=()=>node;\n' + code + '\nthis.draw=draw;this.setRank=setRank;this.adjustRank=adjustRank;this.rankFromAccount=rankFromAccount;', context);
+  vm.runInContext('const $=()=>node;const extra=()=>{};const document={createElement:()=>({set innerHTML(v){this.h=v},get innerHTML(){return this.h}})};\n' + code + '\nthis.draw=draw;this.decorate=decorate;this.setRank=setRank;this.adjustRank=adjustRank;this.rankFromAccount=rankFromAccount;', context);
   return (engine = context);
 }
 
@@ -29,8 +31,16 @@ function renderOverlay(state, account, results = []) {
   const e = load();
   const S = JSON.parse(JSON.stringify(state));
   e.S = S;
-  const vars = {};
-  e.node = { style: { setProperty: (k, v) => { vars[k] = v; } }, className: '', innerHTML: '' };
+  S.u = { auto: 1, c: '#8b5cf6', e: 25, r: 2.5, m: 1, h: 1, s: 1, ...S.u };
+  const vars = {}, img = {}, classes = new Set(), extras = [];
+  const style = { setProperty: (k, v) => { vars[k] = v; } };
+  e.node = {
+    style, innerHTML: '',
+    set className(v) { classes.clear(); String(v).split(' ').filter(Boolean).forEach(c => classes.add(c)); },
+    classList: { toggle: (c, on) => { on ? classes.add(c) : classes.delete(c); } },
+    querySelector: () => ({ style: img }),
+    append: node => extras.push(`<div class="${node.className}">${node.innerHTML}</div>`)
+  };
   if (S.rid == null) e.setRank(136);
   const a = account || {};
   const hasStars = a.stars !== undefined || a.points !== undefined;
@@ -41,8 +51,14 @@ function renderOverlay(state, account, results = []) {
   }
   if (rid !== null) e.setRank(rid);
   e.draw();
-  const style = Object.entries(vars).map(([k, v]) => `${k}: ${v};`).join(' ');
-  return { state: S, html: `<div id="ov" class="${e.node.className}" style="${style}">${e.node.innerHTML}</div>` };
+  let k = 0;
+  while (k < S.m.length && S.m[S.m.length - 1 - k] === S.m[S.m.length - 1]) k++;
+  e.decorate(S.m.length ? (S.m[S.m.length - 1] === 'W' ? 'WS ' : 'LS ') + k : 'WS 0');
+  const css = Object.entries(vars).map(([key, v]) => `${key}: ${v};`);
+  if (style.borderRadius) css.push(`border-radius: ${style.borderRadius};`);
+  let inner = e.node.innerHTML;
+  if (img.width) inner = inner.replace('<img ', `<img style="width: ${img.width}; height: ${img.height};" `);
+  return { state: S, html: `<div id="ov" class="${[...classes].join(' ')}" style="${css.join(' ')}">${inner}${extras.join('')}</div>` };
 }
 
 module.exports = { renderOverlay };
