@@ -131,7 +131,7 @@ radial-gradient(ellipse 560px 420px at 0% 44%,rgba(108,91,150,.10),transparent 6
   <section class="l-hero"><div><span class="l-kicker">MLBB OVERLAY EXPERIENCE</span><h1>YOUR RANK.<br>YOUR STORY.</h1><p class="l-hero-copy">Pantau perjalanan rank Mobile Legends dengan overlay yang dirancang untuk tampil menonjol. Sinkronisasi akun, statistik pertandingan, win streak, dan progres bintang dalam satu tampilan.</p><div class="l-hero-cta"><button class="l-btn primary" id="heroStart">MULAI SEKARANG&nbsp; ↗</button><a class="l-btn ghost" href="#landingFeatures">JELAJAHI FITUR</a></div></div>
    <div class="l-visual" aria-hidden="true"><div class="l-orbit"></div><div class="l-emblem"><span>AF</span></div><div class="l-float one">RANK TRACKING<b>LIVE SYNC</b></div><div class="l-float two">BUILT FOR STREAMERS<b>OBS READY</b></div></div>
   </section>
-  <section class="l-stats" aria-label="Statistik ArenaFlow"><article class="l-stat primary-stat"><div class="l-stat-label">Total pengguna overlay</div><div class="l-stat-value roulette" id="userCounter" aria-live="polite">--</div><span class="l-data-state" id="counterState">Menghubungkan statistik</span></article>
+  <section class="l-stats" aria-label="Statistik ArenaFlow"><article class="l-stat primary-stat"><div class="l-stat-label">Total pengguna overlay</div><div class="l-stat-value roulette" id="userCounter" aria-live="polite">372</div><span class="l-data-state" id="counterState">Menghubungkan statistik</span></article>
    <article class="l-stat"><div class="l-stat-label">Overlay experience</div><div class="l-stat-value">24/7</div><small>Dirancang untuk menemani sesi bermainmu</small></article>
    <article class="l-stat"><div class="l-stat-label">Platform support</div><div class="l-stat-value">OBS</div><small>Browser Source untuk kebutuhan streaming</small></article>
   </section>
@@ -387,12 +387,12 @@ draw();route();if(location.hash=='#akun')load();
      if(data.overlayUsers!==null&&data.overlayUsers!==undefined&&Number.isFinite(Number(data.overlayUsers))){
        const next=Math.max(0,Number(data.overlayUsers));
        if(next!==current){node.setAttribute('aria-label',fmt(next));render(next,true);current=next;}
-       state.textContent='LIVE · PENGGUNA OVERLAY TERDAFTAR';
+       state.style.display='';state.textContent='LIVE · PENGGUNA OVERLAY TERDAFTAR';
        state.style.color='#8ccba4';
      }else throw new Error('invalid stats');
    }catch{
-     node.textContent='--';current=null;
-     state.textContent='STATISTIK BELUM TERSEDIA';state.style.color='#a39d91';
+     if(current===null)node.textContent='372';
+     state.style.display='none';
    }
  }
  if(current!==null)render(current,false);
