@@ -93,6 +93,11 @@ progress{width:100%;accent-color:var(--acc)}
 .ov:is(.sakura,.candy,.lavender,.berry):before,.ov:is(.sakura,.candy,.lavender,.berry):after{z-index:2;left:-2cqw;top:-5cqw;font-size:13cqw;line-height:1;-webkit-text-stroke:.5cqw #fff;paint-order:stroke fill;text-shadow:0 0 1.5cqw currentColor,0 .5cqw 1cqw #0006;animation:none}
 .ov:is(.sakura,.candy,.lavender,.berry):after{left:auto;right:-4cqw;top:auto;bottom:-7cqw;font-size:11cqw;animation:none}
 .ov.berry:before{content:'♥'}
+/* Strawberry Milk: keep decorative accents inside the overlay card */
+.ov.berry{position:relative}
+.ov.berry:before{left:1.2cqw;top:1.2cqw}
+.ov.berry:after{right:1.2cqw;bottom:1.2cqw}
+
 .ov:is(.sakura,.candy,.lavender,.berry) .h i{border:.5cqw solid var(--o);box-shadow:0 0 0 .3cqw #fff}
 .ov:is(.sakura,.candy,.lavender,.berry) .h i.W{color:#06683f;font-weight:800}.ov:is(.sakura,.candy,.lavender,.berry) .h i.L{color:#b00d31;font-weight:800}
 .ov.sakura{--o:#d6337a}.ov.candy{--o:#2b7fc4}.ov.lavender{--o:#7046d6}.ov.berry{--o:#d62c58}
