@@ -1,4 +1,4 @@
-const crypto = require('node:crypto');
+ const crypto = require('node:crypto');
 const { createClient } = require('@supabase/supabase-js');
 
 let client;
