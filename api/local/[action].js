@@ -3,12 +3,13 @@ const {
   json, rone, setCookie
 } = require('../_lib');
 const { guard, isAdmin } = require('../_admin');
-const { newToken, ownerKey, run, runUsers } = require('../_db');
+const { newToken, ownerKey, run, runMlbb, runUsers } = require('../_db');
 const { accountWithProvider, readConfig } = require('../_providers');
 const providers = require('../_providers');
 const accounts = require('../_accounts');
 const { renderOverlay } = require('../_render');
 const ownRoutes = require('../_own-routes');
+const { resetSessionStats, applySessionDelta } = require('../_mlbb-session');
 
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -94,6 +95,9 @@ function kazumiSnapshot(row, extra = {}) {
     account: row?.kazumi_data || null, synced_at: row?.kazumi_synced_at || null,
     error: row?.kazumi_last_error || null,
     auto: row?.state?.auto || null,
+    session_stats: extra.session_stats || null,
+    active_account_id: extra.active_account_id || null,
+    accounts: extra.accounts || undefined,
     overlay_path: row?.overlay_id ? `/api/overlay/${row.overlay_id}` : null,
     ...extra
   };
@@ -105,24 +109,46 @@ function inputIds(body) {
   return { roleId, zoneId };
 }
 
+async function mlbbAccountsFor(user) {
+  return runMlbb(t => t.select('id,game_id,zone_id,account_data,session_stats,synced_at,last_error,is_active,created_at').eq('user_id', user.id).order('created_at', { ascending: true }));
+}
+
+async function activeMlbbFor(user) {
+  const rows = await runMlbb(t => t.select('id,game_id,zone_id,account_data,session_stats,synced_at,last_error,is_active').eq('user_id', user.id).eq('is_active', true).limit(1));
+  return rows[0] || null;
+}
+
 async function kazumiTelemetry(ok, error) {
   try { await providers.report('kazumi', ok, error, { scope: 'personal' }); }
   catch (e) { console.error('Provider telemetry:', e.message); }
 }
 
 async function saveKazumi(user, key, roleId, zoneId, account, syncedAt) {
-  const existing = await run(t => t.select('overlay_id').eq('owner_key', key));
+  const existing = await runMlbb(t => t.select('id,session_stats,is_active').eq('user_id', user.id).eq('game_id', roleId).eq('zone_id', zoneId).limit(1));
+  const old = existing[0] || null;
+  const rows = await run(t => t.select('overlay_id').eq('owner_key', key));
+  const overlay = rows[0] || null;
+  // Deactivate first to satisfy the partial unique index; account rows remain intact.
+  await runMlbb(t => t.update({ is_active:false }).eq('user_id', user.id).eq('is_active', true));
   const values = {
-    user_id: user.id, is_active: true,
-    kazumi_game_id: roleId, kazumi_server_id: zoneId,
-    kazumi_data: { ...account, game_id: roleId, zone_id: zoneId },
-    kazumi_synced_at: syncedAt, kazumi_last_attempt_at: null, kazumi_last_error: null
+    user_id:user.id, game_id:roleId, zone_id:zoneId,
+    account_data:{ ...account, game_id:roleId, zone_id:zoneId },
+    session_stats:old?.session_stats || { started_at:syncedAt, base_win:Number(account.win)||0, base_lose:Number(account.lose)||0, win:0, lose:0, streak_type:null, streak_count:0, streak_known:true, last_results:[] },
+    synced_at:syncedAt, last_error:null, is_active:true
   };
-  // Update only AF V1 columns on an existing row so its overlay ID/configuration survives.
-  const saved = existing.length
-    ? await run(t => t.update(values).eq('owner_key', key).select('overlay_id').single())
-    : await run(t => t.insert({ owner_key: key, ...values }).select('overlay_id').single());
-  return { ...kazumiSnapshot({ ...saved, overlay_id: saved.overlay_id, kazumi_data: values.kazumi_data, kazumi_game_id: roleId, kazumi_server_id: zoneId, kazumi_synced_at: syncedAt }), changed: true, hadOverlay: !!existing[0]?.overlay_id };
+  const savedAccount = old
+    ? await runMlbb(t => t.update(values).eq('id', old.id).eq('user_id', user.id).select('id').single())
+    : await runMlbb(t => t.insert(values).select('id').single());
+  const overlayValues = {
+    user_id:user.id, is_active:true,
+    kazumi_game_id:roleId, kazumi_server_id:zoneId,
+    kazumi_data:values.account_data, kazumi_synced_at:syncedAt,
+    kazumi_last_attempt_at:null, kazumi_last_error:null
+  };
+  const saved = overlay
+    ? await run(t => t.update(overlayValues).eq('owner_key', key).select('overlay_id').single())
+    : await run(t => t.insert({ owner_key:key, ...overlayValues }).select('overlay_id').single());
+  return { ...kazumiSnapshot({ ...saved, overlay_id:saved.overlay_id, kazumi_data:values.account_data, kazumi_game_id:roleId, kazumi_server_id:zoneId, kazumi_synced_at:syncedAt }, { session_stats:values.session_stats, active_account_id:savedAccount.id }), changed:true, hadOverlay:!!overlay?.overlay_id };
 }
 
 function kazumiMatchAnimation(row, previous, next) {
@@ -176,6 +202,12 @@ function applyKazumiMatches(state, previous, next) {
 const kazumiRefreshes = new Map();
 async function refreshKazumi(user, force = false) {
   const { key, row } = await kazumiRowFor(user);
+  const activeAccount = await activeMlbbFor(user);
+  if (activeAccount && !row) throw Object.assign(new Error('Konfigurasi overlay akun belum tersedia. Buka tab Akun lalu hubungkan ulang akun aktif.'), { status:409 });
+  if (activeAccount) {
+    row.kazumi_game_id = activeAccount.game_id; row.kazumi_server_id = activeAccount.zone_id;
+    row.kazumi_data = activeAccount.account_data; row.kazumi_synced_at = activeAccount.synced_at;
+  }
   if (!row?.kazumi_data) throw Object.assign(new Error('Akun AF V1 belum dihubungkan.'), { status: 409 });
   const now = Date.now(), lastSuccess = Date.parse(row.kazumi_synced_at || ''), lastAttempt = Date.parse(row.kazumi_last_attempt_at || '');
   if (Number.isFinite(lastAttempt) && now - lastAttempt < 15000) return kazumiSnapshot(row, { cached: true });
@@ -209,6 +241,15 @@ async function refreshKazumi(user, force = false) {
     const syncedAt = new Date().toISOString();
     const matchAnimation = kazumiMatchAnimation(row, row.kazumi_data, data);
     try {
+      let updatedSessionStats = null;
+      if (activeAccount) {
+        const sessionStats = applySessionDelta(activeAccount.session_stats, row.kazumi_data, data);
+        updatedSessionStats = sessionStats;
+        await runMlbb(t => t.update({
+          account_data:{ ...data, game_id:row.kazumi_game_id, zone_id:row.kazumi_server_id },
+          session_stats:sessionStats, synced_at:syncedAt, last_error:null
+        }).eq('id',activeAccount.id).eq('user_id',user.id).eq('is_active',true));
+      }
       const updateValues = {
         kazumi_data: { ...data, game_id: row.kazumi_game_id, zone_id: row.kazumi_server_id },
         kazumi_synced_at: syncedAt, kazumi_last_error: null
@@ -218,6 +259,7 @@ async function refreshKazumi(user, force = false) {
       const fresh = (await kazumiRowFor(user)).row;
       if (fresh?.state) {
         const applied = applyKazumiMatches(fresh.state, row.kazumi_data, data);
+        if (updatedSessionStats) applied.state.sessionStats = updatedSessionStats;
         const rendered = renderOverlay(applied.state, data, applied.results);
         updateValues.state = rendered.state;
         updateValues.html = rendered.html;
@@ -234,7 +276,8 @@ async function refreshKazumi(user, force = false) {
       return kazumiSnapshot(row, { stale: true, error: 'Data AF V1 berhasil diambil, tetapi penyimpanan belum berhasil. Data terakhir tetap digunakan.' });
     }
     const latest = await kazumiRowFor(user);
-    return kazumiSnapshot(latest.row, { refreshed: true });
+    const current = await activeMlbbFor(user);
+    return kazumiSnapshot(latest.row, { refreshed:true, session_stats:current?.session_stats||null, active_account_id:current?.id||null });
   })();
   kazumiRefreshes.set(key, task);
   try { return await task; }
@@ -298,7 +341,20 @@ module.exports = async function handler(req, res) {
       const user = who(req);
       if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk melihat koneksi AF V1.' });
       const { row } = await kazumiRowFor(user);
-      return json(res, 200, kazumiSnapshot(row));
+      const [accountsList, active] = await Promise.all([mlbbAccountsFor(user), activeMlbbFor(user)]);
+      // The normalized table is authoritative for active AF V1 identity.
+      if (active && row && (row.kazumi_game_id !== active.game_id || row.kazumi_server_id !== active.zone_id)) {
+        await run(t => t.update({ kazumi_game_id:active.game_id, kazumi_server_id:active.zone_id, kazumi_data:active.account_data, kazumi_synced_at:active.synced_at, kazumi_last_error:active.last_error }).eq('owner_key', ownerKey(`user:${user.id}`)).eq('user_id', user.id));
+      }
+      const current = active || null;
+      return json(res, 200, kazumiSnapshot(current ? { ...row, kazumi_data:current.account_data, kazumi_game_id:current.game_id, kazumi_server_id:current.zone_id, kazumi_synced_at:current.synced_at, kazumi_last_error:current.last_error } : row, { session_stats:current?.session_stats || null, active_account_id:current?.id || null, accounts:accountsList.map(a=>({id:a.id,game_id:a.game_id,zone_id:a.zone_id,name:a.account_data?.name||'Akun MLBB',rank:a.account_data?.rank||'',is_active:a.is_active,session_stats:a.session_stats||{}})) }));
+    }
+
+    if (action === 'kazumi-accounts' && method === 'GET') {
+      const user = who(req);
+      if (!user) return json(res, 401, { error:'Masuk untuk mengelola akun MLBB.' });
+      const rows = await mlbbAccountsFor(user);
+      return json(res, 200, { accounts:rows.map(a=>({id:a.id,game_id:a.game_id,zone_id:a.zone_id,name:a.account_data?.name||'Akun MLBB',rank:a.account_data?.rank||'',is_active:a.is_active,session_stats:a.session_stats||{}})) });
     }
 
     if (action === 'account' && method === 'GET') {
@@ -330,6 +386,38 @@ module.exports = async function handler(req, res) {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     if (Buffer.byteLength(JSON.stringify(body), 'utf8') > 250000) return json(res, 413, { error: 'Permintaan terlalu besar.' });
 
+    if (action === 'kazumi-switch') {
+      const user = who(req); if (!user) return json(res,401,{error:'Masuk untuk mengganti akun.'});
+      const id = String(body.account_id||''); if (!/^[0-9a-f-]{36}$/i.test(id)) return json(res,400,{error:'ID akun tidak valid.'});
+      const found = await runMlbb(t=>t.select('id,game_id,zone_id,account_data,session_stats,synced_at,last_error').eq('id',id).eq('user_id',user.id).limit(1));
+      const target=found[0]; if(!target) return json(res,404,{error:'Akun tidak ditemukan.'});
+      await runMlbb(t=>t.update({is_active:false}).eq('user_id',user.id).eq('is_active',true));
+      await runMlbb(t=>t.update({is_active:true}).eq('id',id).eq('user_id',user.id));
+      const key=ownerKey(`user:${user.id}`); const rows=await run(t=>t.select('overlay_id').eq('owner_key',key));
+      const vals={user_id:user.id,is_active:true,kazumi_game_id:target.game_id,kazumi_server_id:target.zone_id,kazumi_data:target.account_data,kazumi_synced_at:target.synced_at,kazumi_last_attempt_at:null,kazumi_last_error:target.last_error};
+      if(rows.length) await run(t=>t.update(vals).eq('owner_key',key)); else await run(t=>t.insert({owner_key:key,...vals}));
+      return json(res,200,{ok:true,connected:true,account_id:id});
+    }
+
+    if (action === 'kazumi-remove') {
+      const user=who(req); if(!user) return json(res,401,{error:'Masuk untuk menghapus akun.'});
+      const id=String(body.account_id||''); if(!/^[0-9a-f-]{36}$/i.test(id)) return json(res,400,{error:'ID akun tidak valid.'});
+      const found=await runMlbb(t=>t.select('id,is_active').eq('id',id).eq('user_id',user.id).limit(1));
+      if(!found.length) return json(res,404,{error:'Akun tidak ditemukan.'});
+      if(found[0].is_active) return json(res,409,{error:'Pindah ke akun lain sebelum menghapus akun aktif.'});
+      await runMlbb(t=>t.delete().eq('id',id).eq('user_id',user.id));
+      return json(res,200,{ok:true});
+    }
+
+    if (action === 'kazumi-session-reset') {
+      const user=who(req); if(!user) return json(res,401,{error:'Masuk untuk reset sesi.'});
+      const active=await activeMlbbFor(user); if(!active) return json(res,409,{error:'Belum ada akun MLBB aktif.'});
+      const a=active.account_data||{}; const now=new Date().toISOString();
+      const session=resetSessionStats(a,now);
+      await runMlbb(t=>t.update({session_stats:session}).eq('id',active.id).eq('user_id',user.id).eq('is_active',true));
+      return json(res,200,{ok:true,session_stats:session,account_id:active.id});
+    }
+
     if (action === 'kazumi-account') {
       const user = who(req);
       if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk menghubungkan AF V1.' });
@@ -345,7 +433,8 @@ module.exports = async function handler(req, res) {
       await kazumiTelemetry(true);
       const syncedAt = new Date().toISOString();
       const result = await saveKazumi(user, key, roleId, zoneId, data, syncedAt);
-      return json(res, 200, { ...result, error: null });
+      const list = await mlbbAccountsFor(user);
+      return json(res, 200, { ...result, accounts:list.map(a=>({id:a.id,game_id:a.game_id,zone_id:a.zone_id,name:a.account_data?.name||'Akun MLBB',rank:a.account_data?.rank||'',is_active:a.is_active,session_stats:a.session_stats||{}})), error:null });
     }
 
     if (action === 'kazumi-refresh') {
@@ -358,6 +447,7 @@ module.exports = async function handler(req, res) {
       const user = who(req);
       if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk memutuskan AF V1.' });
       const { key, row } = await kazumiRowFor(user);
+      await runMlbb(t => t.update({ is_active:false }).eq('user_id',user.id).eq('is_active',true));
       if (row) await run(t => t.update({
         kazumi_game_id: null, kazumi_server_id: null, kazumi_data: null,
         kazumi_synced_at: null, kazumi_last_attempt_at: null, kazumi_last_error: null
@@ -408,6 +498,13 @@ module.exports = async function handler(req, res) {
           const rendered = renderOverlay({ ...values.state, auto, autoSeq: auto.seq }, row.kazumi_data, missed);
           values.state = rendered.state;
           values.html = rendered.html;
+        }
+        if (values.state.sessionStats && typeof values.state.sessionStats === 'object') {
+          const active = await activeMlbbFor(user);
+          if (active) {
+            const current = active.session_stats && typeof active.session_stats === 'object' ? active.session_stats : {};
+            await runMlbb(t => t.update({ session_stats:{ ...current, manual_win:Math.max(0,Math.floor(Number(values.state.sessionStats.manual_win)||0)), manual_lose:Math.max(0,Math.floor(Number(values.state.sessionStats.manual_lose)||0)), manual_results:Array.isArray(values.state.sessionStats.manual_results)?values.state.sessionStats.manual_results.filter(v=>v==='W'||v==='L').slice(-10):[] } }).eq('id',active.id).eq('user_id',user.id).eq('is_active',true));
+          }
         }
       }
       const { overlay_id } = await save({ ...values, owner_key, ...userRef });
