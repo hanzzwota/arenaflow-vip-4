@@ -29,7 +29,7 @@ function sendHtml(res, html) {
  
 function overlayPage() {
   const { css, fx } = readTemplate();
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">${css}<style>html,body{background:transparent!important;margin:0;padding:0}#box{container-type:inline-size;padding:12px}#overlay-content:empty{display:none}</style></head><body><div id="box"><div id="overlay-content"></div></div>${fx}<script>
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">${css}<style>html,body{background:transparent!important;margin:0;padding:0;overflow:hidden}#box{container-type:inline-size;padding:12px}#overlay-content:empty{display:none}</style></head><body><div id="box"><div id="overlay-content"></div></div>${fx}<script>
 let html = '', shown = '', seen = null;
 async function tick() {
   try {
@@ -92,4 +92,3 @@ module.exports = async function handler(req, res) {
     return json(res, Number(error.status) || 503, { error: error.message || 'Overlay sementara tidak dapat dimuat.' });
   }
 };
- 
