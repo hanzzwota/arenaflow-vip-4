@@ -423,6 +423,15 @@ module.exports = async function handler(req, res) {
       if (!user) return json(res, 401, { error: 'Masuk ke akun pengguna untuk menghubungkan AF V1.' });
       const { roleId, zoneId } = inputIds(body);
       const { key } = await kazumiRowFor(user);
+      // Batasi maksimal dua akun unik per pengguna. Re-sync akun yang sudah
+      // tersimpan tetap diizinkan dan tidak dihitung sebagai akun baru.
+      const [existingAccount, accountRows] = await Promise.all([
+        runMlbb(t => t.select('id').eq('user_id', user.id).eq('game_id', roleId).eq('zone_id', zoneId).limit(1)),
+        mlbbAccountsFor(user)
+      ]);
+      if (!existingAccount.length && accountRows.length >= 2) {
+        return json(res, 409, { error: 'Maksimal 2 akun MLBB. Hapus salah satu akun tersimpan sebelum menambahkan akun baru.' });
+      }
       let data;
       try {
         data = await providers.fetchKazumi(roleId, zoneId);
