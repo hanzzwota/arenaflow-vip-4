@@ -40,4 +40,26 @@ function applyKazumiDelta(previous, data, at) {
   }
   return { session, history: history.slice(-500) };
 }
-module.exports = { statCount, initialKazumiStats, applyKazumiDelta };
+// AF V1 sering memperbarui bintang lebih dulu daripada total win/lose.
+// raw_* = angka asli provider, pend_* = match dari bintang yang belum muncul di total provider.
+function reconcileKazumi(previous, data, level) {
+  const oldWin = statCount(previous, 'win'), oldLose = statCount(previous, 'lose');
+  const win = statCount(data, 'win'), lose = statCount(data, 'lose');
+  if ([oldWin, oldLose, win, lose].includes(null)) return data;
+  const baseWin = statCount(previous, 'raw_win') ?? oldWin, baseLose = statCount(previous, 'raw_lose') ?? oldLose;
+  const rawWin = Math.max(win, baseWin), rawLose = Math.max(lose, baseLose);
+  let pendW = statCount(previous, 'pend_w') || 0, pendL = statCount(previous, 'pend_l') || 0;
+  let addW = rawWin - baseWin, addL = rawLose - baseLose;
+  const counted = addW + addL > 0;
+  const usedW = Math.min(addW, pendW), usedL = Math.min(addL, pendL);
+  addW -= usedW; addL -= usedL; pendW -= usedW; pendL -= usedL;
+  const hasStars = d => d && (d.stars !== undefined || d.points !== undefined);
+  if (!counted && hasStars(previous) && hasStars(data)) {
+    const diff = level(data) - level(previous);
+    // Selisih besar dianggap reset season atau koreksi, bukan satu match.
+    if (diff > 0 && diff <= 3) { addW = 1; pendW += 1; }
+    else if (diff === -1) { addL = 1; pendL += 1; }
+  }
+  return { ...data, win: oldWin + addW, lose: oldLose + addL, raw_win: rawWin, raw_lose: rawLose, pend_w: pendW, pend_l: pendL };
+}
+module.exports = { reconcileKazumi, statCount, initialKazumiStats, applyKazumiDelta };
