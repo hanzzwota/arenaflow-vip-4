@@ -51,7 +51,7 @@ progress{width:100%;accent-color:var(--acc)}
 .sk{position:absolute;top:1.6cqw;right:2.4cqw;display:flex;align-items:center;gap:1cqw;padding:.5cqw 1.8cqw;border-radius:9cqw;background:linear-gradient(90deg,#ff5a1f,#ffb020);color:#1b0b02;font:700 3cqw 'Chakra Petch',system-ui,sans-serif;white-space:nowrap}.sk b{font-size:4.4cqw;line-height:1}.sk svg{width:3.4cqw;height:3.4cqw;fill:currentColor}.sk.zero{background:#000a;color:#9a97ad}
 .ov.tegak{flex-direction:column;max-width:56cqw;border:0;border-top:1.6cqw solid var(--c);border-radius:2cqw;background:#12111a;box-shadow:none}.tegak>div:not(.sk,.bn){width:100%;flex:none;text-align:center}.tegak .sk{position:static;order:3}
 .ov.kotak{display:grid;justify-items:center;max-width:60cqw;border-radius:0;border-width:.4cqw;background:#0e0d16;box-shadow:1.6cqw 1.6cqw 0 var(--c)}.kotak>div:not(.sk,.bn){width:100%}.kotak>img,.kotak>.tg-em>img{width:20cqw!important;height:20cqw!important}
-.ov.strip{border:0;border-radius:9cqw;padding:1cqw 4cqw 1cqw 1cqw;background:#101016;box-shadow:inset 0 -.8cqw var(--c)}.strip>img,.strip>.tg-em>img{width:13cqw!important;height:13cqw!important}.strip .tier,.strip .h,.strip .row div[style]{display:none}.strip .sk{position:static;order:3}.strip .n{font-size:5.5cqw}
+.ov.strip{border:0;border-radius:9cqw;padding:1cqw 4cqw 1cqw 1cqw;background:#101016;box-shadow:inset 0 -.8cqw var(--c)}.strip>img,.strip>.tg-em>img{width:13cqw!important;height:13cqw!important}.strip .tier,.strip .row div[style]{display:none}.strip .sk{position:static;order:3}.strip .n{font-size:5.5cqw}
 .ov.putih{border:0;border-radius:2cqw;background:#f7f5ef;color:#17161d;box-shadow:none}.putih .w{color:#0a7a4b}.putih .l{color:#c4203a}.putih .g{color:#d08a00}.putih .h i:not(.W,.L){background:#0000001a}.putih .h i:is(.W,.L){color:#fff}
 .ov.blok{border:0;border-radius:0;padding:0 2.4cqw 0 0;background:#15141c;box-shadow:none}.blok>img,.blok>.tg-em>img{background:var(--c);padding:2cqw;box-sizing:content-box;width:22cqw!important;height:28cqw!important;object-fit:contain}
 .ov.pixel{border:1cqw solid #fff;border-radius:0;background:#1a1433;box-shadow:1.4cqw 1.4cqw 0 #000;font-family:ui-monospace,monospace}.pixel .h i{border-radius:0}.pixel .tier{color:#ffe14d;font-family:ui-monospace,monospace}
@@ -111,7 +111,7 @@ progress{width:100%;accent-color:var(--acc)}
 .ov.em:before,.ov.em:after{animation:diam-kilau 2s ease-in-out infinite}.ov.em:after{animation-delay:-1s}
 @keyframes diam-pop{50%{scale:1.25;rotate:14deg;opacity:.85}}
 @keyframes diam-kilau{50%{scale:1.3 1.6;opacity:.55}}
-
+.ov .h{display:flex;gap:.8cqw;margin:1cqw 0}.ov.strip .h{gap:.4cqw;margin:0}.ov.strip .h i{font-size:2.2cqw}
 /* ARENAFLOW PUBLIC LANDING */
 #landing{min-height:100dvh;position:relative;overflow:hidden;padding:24px 20px 64px;background:
 radial-gradient(ellipse 760px 460px at 82% 2%,rgba(191,151,68,.13),transparent 62%),
@@ -284,12 +284,12 @@ const st=session?(session.streak_known===false?'WS ?':session.streak_type?(sessi
 const score=`<span class="w">WIN ${w}</span> | <span class="l">LOSE ${l}</span>`;
 fx={i:1,b:0,...S.tg},pic=`<img src="${E[S.t]}" alt="Emblem ${rank.label}">`,img=fx.i?`<span class="tg-em">${pic}<i class="tg-sh" style="-webkit-mask-image:url(${E[S.t]});mask-image:url(${E[S.t]})"></i></span>`:pic,star=`<div class="n"><span class="g">★</span> ${rank.stars}</div>`,band=rankBand(S.rid),starCap=S.rid<136?5:band?band[3]-band[2]:(S.t==='mythical-immortal'?50:25),goalValues={win:w,star:S.s,match:n},goalLabels={win:'WIN sesi',star:'Bintang',match:'Match sesi'},goalMarkup=S.showGoals&&S.g.length?`<div class="og">${S.g.map(g=>{const v=goalValues[g.k]??0;return `<div class="og-item">${goalLabels[g.k]||'Target'} ${v} / ${g.n}<progress max="${g.n}" value="${Math.min(g.n,v)}"></progress></div>`}).join('')}</div>`:'';
 const o=$('ov');o.style.setProperty('--c',t[2]);o.className='ov '+S.d+(S.d=='target'&&S.tg&&S.tg.b?' tgbg':'');
+const last=recent.slice(-10),hbox=`<div class="h">${Array.from({length:10},(_,i)=>`<i class="${last[i]||''}">${last[i]||''}</i>`).join('')}</div>`;
 if(S.d=='target'){const g={t:'mythical-immortal',n:100,i:1,b:0,...S.tg},low=S.rid<136,tn=Math.max(1,Math.min(9999,Math.floor(Number(g.n))||1)),tt=E[g.t]?g.t:'mythical-immortal',max=low?5:tn;
-o.innerHTML=`${img}<div class="tg-meta"><div class="tier">${rank.label}</div><div class="tg-row"><div class="tg-star"><span class="g">★</span> <b>${rank.stars}</b>${low?'<small> / 5</small>':''}</div><img class="tg-goal" src="${E[tt]}" alt="Target"><div class="tg-label">TARGET<b>★${tn}</b></div></div><progress max="${max}" value="${Math.min(max,Math.max(0,rank.stars))}"></progress><div>${score}</div>${goalMarkup}</div>`}
-else if(S.d=='compact')o.innerHTML=`${img}<div class="compact-meta"><div class="tier">${rank.label}</div><div class="compact-stars"><b class="g">★ ${rank.stars}</b><span>/ ${starCap}</span></div><progress max="${starCap}" value="${Math.min(starCap,Math.max(0,rank.stars))}"></progress><div class="compact-score">${score}</div>${goalMarkup}</div>`;
-else if(S.d=='mini')o.innerHTML=`${img}<div><div class="tier">${rank.label}</div>${star}<div>${score}</div>${goalMarkup}</div>`;
-else{const last=recent.slice(-10);
-o.innerHTML=`${img}<div><div class="tier">${rank.label}</div><div class="row">${star}<div style="text-align:right"><div class="n">${n}</div>MATCH</div></div><div class="h">${Array.from({length:10},(_,i)=>`<i class="${last[i]||''}">${last[i]||''}</i>`).join('')}</div><div class="row"><span>${score}</span><span>${wr}</span></div>${goalMarkup}</div>`}
+o.innerHTML=`${img}<div class="tg-meta"><div class="tier">${rank.label}</div><div class="tg-row"><div class="tg-star"><span class="g">★</span> <b>${rank.stars}</b>${low?'<small> / 5</small>':''}</div><img class="tg-goal" src="${E[tt]}" alt="Target"><div class="tg-label">TARGET<b>★${tn}</b></div></div><progress max="${max}" value="${Math.min(max,Math.max(0,rank.stars))}"></progress><div>${score}</div>${hbox}${goalMarkup}</div>`}
+else if(S.d=='compact')o.innerHTML=`${img}<div class="compact-meta"><div class="tier">${rank.label}</div><div class="compact-stars"><b class="g">★ ${rank.stars}</b><span>/ ${starCap}</span></div><progress max="${starCap}" value="${Math.min(starCap,Math.max(0,rank.stars))}"></progress><div class="compact-score">${score}</div>${hbox}${goalMarkup}</div>`;
+else if(S.d=='mini')o.innerHTML=`${img}<div><div class="tier">${rank.label}</div>${star}<div>${score}</div>${hbox}${goalMarkup}</div>`;
+else{o.innerHTML=`${img}<div><div class="tier">${rank.label}</div><div class="row">${star}<div style="text-align:right"><div class="n">${n}</div>MATCH</div></div>${hbox}<div class="row"><span>${score}</span><span>${wr}</span></div>${goalMarkup}</div>`}
 if(fx.b)o.innerHTML+='<i class="tg-sh tg-bg"></i>';
 if(['sakura','candy','lavender','berry'].includes(S.d))o.innerHTML+=pastelFx(Date.now());
 $('tier').value=S.t;document.querySelectorAll('[data-d]').forEach(b=>b.className=b.dataset.d==S.d?'on':'');
