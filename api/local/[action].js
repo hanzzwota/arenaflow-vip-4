@@ -247,7 +247,10 @@ async function refreshKazumi(user, force = false) {
     try {
       let updatedSessionStats = null;
       if (activeAccount) {
-        const sessionStats = applySessionDelta(activeAccount.session_stats, row.kazumi_data, data);
+        // Baca ulang: sesi bisa direset selama request ke provider.
+        const freshAccount = await activeMlbbFor(user);
+        const previousSession = freshAccount?.id === activeAccount.id ? freshAccount.session_stats : activeAccount.session_stats;
+        const sessionStats = applySessionDelta(previousSession, row.kazumi_data, data);
         updatedSessionStats = sessionStats;
         await runMlbb(t => t.update({
           account_data:{ ...data, game_id:row.kazumi_game_id, zone_id:row.kazumi_server_id },
@@ -416,9 +419,25 @@ module.exports = async function handler(req, res) {
     if (action === 'kazumi-session-reset') {
       const user=who(req); if(!user) return json(res,401,{error:'Masuk untuk reset sesi.'});
       const active=await activeMlbbFor(user); if(!active) return json(res,409,{error:'Belum ada akun MLBB aktif.'});
-      const a=active.account_data||{}; const now=new Date().toISOString();
+      let a=active.account_data||{}; const now=new Date().toISOString();
+      // Ambil angka terbaru dulu, supaya match sebelum reset tidak masuk ke sesi baru.
+      try {
+        const latest=reconcileKazumi(a, await providers.fetchKazumi(active.game_id, active.zone_id), providers.rankLevel);
+        a={ ...latest, game_id:active.game_id, zone_id:active.zone_id };
+      } catch (error) { console.error('Reset sesi, provider gagal:', error.message); }
       const session=resetSessionStats(a,now);
-      await runMlbb(t=>t.update({session_stats:session}).eq('id',active.id).eq('user_id',user.id).eq('is_active',true));
+      await runMlbb(t=>t.update({session_stats:session, account_data:a}).eq('id',active.id).eq('user_id',user.id).eq('is_active',true));
+      // Render ulang overlay OBS di server, tidak menunggu browser.
+      const {key,row}=await kazumiRowFor(user);
+      if (row) {
+        const values={ kazumi_data:a };
+        if (row.state) {
+          const seq=Number(row.state.auto?.seq)||0;
+          const rendered=renderOverlay({ ...row.state, m:[], autoSeq:seq, sessionStats:session }, a, []);
+          values.state=rendered.state; values.html=rendered.html;
+        }
+        await run(t=>t.update(values).eq('owner_key',key).eq('user_id',user.id));
+      }
       return json(res,200,{ok:true,session_stats:session,account_id:active.id});
     }
  

@@ -26,3 +26,11 @@ test('overlay uses the active account session counters rather than another accou
   assert.match(output.html, /WIN 5/);
   assert.match(output.html, /LOSE 2/);
 });
+
+test('a late batch of matches is shown as W/L, never as question marks', () => {
+  let session = resetSessionStats({ win: 100, lose: 80 });
+  session = applySessionDelta(session, { win: 100, lose: 80 }, { win: 100, lose: 81 });
+  session = applySessionDelta(session, { win: 100, lose: 81 }, { win: 104, lose: 81 });
+  assert.deepEqual(session.last_results, ['L', 'W', 'W', 'W', 'W']);
+  assert.deepEqual([session.streak_type, session.streak_count, session.streak_known], ['W', 4, true]);
+});

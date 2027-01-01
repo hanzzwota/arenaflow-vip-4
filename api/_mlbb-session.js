@@ -40,11 +40,15 @@ function applySessionDelta(previousSession, previousData, nextData) {
     session.streak_known = true;
     session.last_results = [...(Array.isArray(session.last_results) ? session.last_results : []), result].slice(-10);
   } else if (wins + losses > 1) {
-    // Aggregate totals do not reveal the order of several matches between polls.
-    session.streak_type = null;
-    session.streak_count = 0;
-    session.streak_known = false;
-    session.last_results = [...(Array.isArray(session.last_results) ? session.last_results : []), ...Array(Math.min(10, wins + losses)).fill('?')].slice(-10);
+    // Beberapa match sekaligus: jumlah W/L tepat. Urutan hanya pasti jika semuanya sejenis;
+    // jika campuran dipakai urutan L lalu W (sama dengan applyKazumiMatches).
+    const batch = [...Array(Math.min(10, losses)).fill('L'), ...Array(Math.min(10, wins)).fill('W')];
+    const mixed = wins > 0 && losses > 0;
+    const type = wins ? 'W' : 'L';
+    session.streak_count = mixed ? 0 : (session.streak_type === type ? (numeric(session.streak_count) ?? 0) : 0) + wins + losses;
+    session.streak_type = mixed ? null : type;
+    session.streak_known = !mixed;
+    session.last_results = [...(Array.isArray(session.last_results) ? session.last_results : []), ...batch].slice(-10);
   }
   return session;
 }
