@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-
+ 
 let engine;
 function load() {
   if (engine) return engine;
@@ -25,7 +25,7 @@ function load() {
   vm.runInContext('const $=()=>node;const extra=()=>{};const document={createElement:()=>({set innerHTML(v){this.h=v},get innerHTML(){return this.h}})};\n' + code + '\nthis.draw=draw;this.decorate=decorate;this.setRank=setRank;this.adjustRank=adjustRank;this.rankFromAccount=rankFromAccount;', context);
   return (engine = context);
 }
-
+ 
 // Terapkan data akun + hasil match baru ke state, lalu hasilkan HTML overlay.
 function renderOverlay(state, account, results = []) {
   const e = load();
@@ -49,16 +49,21 @@ function renderOverlay(state, account, results = []) {
     S.m = [...S.m, result];
     if (rid === null) e.adjustRank(result === 'W' ? 1 : -1);
   }
-  if (rid !== null) e.setRank(rid);
+  // Terapkan rank provider hanya saat nilainya berubah, supaya koreksi manual tidak tertimpa.
+  if (rid !== null && rid !== S.prid) { e.setRank(rid); S.prid = rid; }
   e.draw();
   let k = 0;
   while (k < S.m.length && S.m[S.m.length - 1 - k] === S.m[S.m.length - 1]) k++;
-  e.decorate(S.m.length ? (S.m[S.m.length - 1] === 'W' ? 'WS ' : 'LS ') + k : 'WS 0');
+  const ss = S.sessionStats;
+  const auto = ss && ss.streak_type && !(ss.manual_results || []).length;
+  e.decorate(auto ? (ss.streak_type === 'W' ? 'WS ' : 'LS ') + (Number(ss.streak_count) || 0)
+    : S.m.length ? (S.m[S.m.length - 1] === 'W' ? 'WS ' : 'LS ') + k : 'WS 0');
   const css = Object.entries(vars).map(([key, v]) => `${key}: ${v};`);
   if (style.borderRadius) css.push(`border-radius: ${style.borderRadius};`);
   let inner = e.node.innerHTML;
   if (img.width) inner = inner.replace('<img ', `<img style="width: ${img.width}; height: ${img.height};" `);
   return { state: S, html: `<div id="ov" class="${[...classes].join(' ')}" style="${css.join(' ')}">${inner}${extras.join('')}</div>` };
 }
-
+ 
 module.exports = { renderOverlay };
+ 
