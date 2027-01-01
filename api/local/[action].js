@@ -10,7 +10,7 @@ const { reconcileKazumi } = require('../_kazumi-stats');
 const accounts = require('../_accounts');
 const { renderOverlay } = require('../_render');
 const ownRoutes = require('../_own-routes');
-const { resetSessionStats, applySessionDelta } = require('../_mlbb-session');
+const { resetSessionStats, applySessionDelta, mergeManual } = require('../_mlbb-session');
  
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
  
@@ -188,12 +188,12 @@ function kazumiMatchAnimation(row, previous, next) {
 }
  
 // Catat match baru di server supaya overlay berubah walau halaman web ditutup.
-function applyKazumiMatches(state, previous, next) {
+function applyKazumiMatches(state, previous, next, skipW = 0, skipL = 0) {
   const count = v => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : null);
   const [ow, ol, nw, nl] = [previous?.win, previous?.lose, next?.win, next?.lose].map(count);
   if ([ow, ol, nw, nl].includes(null) || nw < ow || nl < ol) return { state, results: [] };
   // Jika lebih dari satu match, jumlahnya tepat tetapi urutannya tidak diketahui.
-  const results = [...Array(Math.min(50, nl - ol)).fill('L'), ...Array(Math.min(50, nw - ow)).fill('W')];
+  const results = [...Array(Math.max(0, Math.min(50, nl - ol - skipL))).fill('L'), ...Array(Math.max(0, Math.min(50, nw - ow - skipW))).fill('W')];
   if (!results.length) return { state, results };
   let seq = Number(state.auto?.seq) || 0;
   const log = [...(state.auto?.log || []), ...results.map(r => ({ seq: ++seq, r }))].slice(-200);
@@ -245,12 +245,16 @@ async function refreshKazumi(user, force = false) {
     const syncedAt = new Date().toISOString();
     const matchAnimation = kazumiMatchAnimation(row, row.kazumi_data, data);
     try {
-      let updatedSessionStats = null;
+      let updatedSessionStats = null, skipW = 0, skipL = 0, wasReset = false;
       if (activeAccount) {
         // Baca ulang: sesi bisa direset selama request ke provider.
         const freshAccount = await activeMlbbFor(user);
         const previousSession = freshAccount?.id === activeAccount.id ? freshAccount.session_stats : activeAccount.session_stats;
-        const sessionStats = applySessionDelta(previousSession, row.kazumi_data, data);
+        // Reset saat request berjalan: match lama tidak boleh masuk sesi baru.
+        wasReset = previousSession?.started_at !== activeAccount.session_stats?.started_at;
+        const sessionStats = wasReset ? previousSession : applySessionDelta(previousSession, row.kazumi_data, data);
+        skipW = (sessionStats?.used_w || 0) - (previousSession?.used_w || 0);
+        skipL = (sessionStats?.used_l || 0) - (previousSession?.used_l || 0);
         updatedSessionStats = sessionStats;
         await runMlbb(t => t.update({
           account_data:{ ...data, game_id:row.kazumi_game_id, zone_id:row.kazumi_server_id },
@@ -265,7 +269,7 @@ async function refreshKazumi(user, force = false) {
       // Baca ulang state terbaru, pengaturan bisa berubah selama request provider.
       const fresh = (await kazumiRowFor(user)).row;
       if (fresh?.state) {
-        const applied = applyKazumiMatches(fresh.state, row.kazumi_data, data);
+        const applied = applyKazumiMatches(fresh.state, row.kazumi_data, wasReset ? row.kazumi_data : data, skipW, skipL);
         if (updatedSessionStats) applied.state.sessionStats = updatedSessionStats;
         const rendered = renderOverlay(applied.state, data, applied.results);
         updateValues.state = rendered.state;
@@ -426,6 +430,7 @@ module.exports = async function handler(req, res) {
         a={ ...latest, game_id:active.game_id, zone_id:active.zone_id };
       } catch (error) { console.error('Reset sesi, provider gagal:', error.message); }
       const session=resetSessionStats(a,now);
+      let auto_seq=0;
       await runMlbb(t=>t.update({session_stats:session, account_data:a}).eq('id',active.id).eq('user_id',user.id).eq('is_active',true));
       // Render ulang overlay OBS di server, tidak menunggu browser.
       const {key,row}=await kazumiRowFor(user);
@@ -433,12 +438,13 @@ module.exports = async function handler(req, res) {
         const values={ kazumi_data:a };
         if (row.state) {
           const seq=Number(row.state.auto?.seq)||0;
+          auto_seq=seq;
           const rendered=renderOverlay({ ...row.state, m:[], autoSeq:seq, sessionStats:session }, a, []);
           values.state=rendered.state; values.html=rendered.html;
         }
         await run(t=>t.update(values).eq('owner_key',key).eq('user_id',user.id));
       }
-      return json(res,200,{ok:true,session_stats:session,account_id:active.id});
+      return json(res,200,{ok:true,session_stats:session,account_id:active.id,auto_seq});
     }
  
     if (action === 'kazumi-account') {
@@ -526,8 +532,7 @@ module.exports = async function handler(req, res) {
         const activeNow = row?.kazumi_data ? await activeMlbbFor(user) : null;
         if (activeNow?.session_stats) {
           const mine = values.state.sessionStats || {};
-          values.state.sessionStats = { ...activeNow.session_stats };
-          for (const k of ['manual_win', 'manual_lose', 'manual_results']) if (mine[k] !== undefined) values.state.sessionStats[k] = mine[k];
+          values.state.sessionStats = mergeManual(activeNow.session_stats, mine);
         }
         if (row?.kazumi_data) {
           // Gabungkan match yang dicatat server tetapi belum diketahui browser ini.

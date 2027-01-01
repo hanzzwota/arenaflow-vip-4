@@ -16,6 +16,8 @@ function resetSessionStats(accountData = {}, at = new Date().toISOString()) {
     manual_win: 0,
     manual_lose: 0,
     manual_results: [],
+    used_w: 0,
+    used_l: 0,
     streak_type: null,
     streak_count: 0,
     streak_known: true,
@@ -33,6 +35,15 @@ function applySessionDelta(previousSession, previousData, nextData) {
   const wins = newWin - oldWin, losses = newLose - oldLose;
   session.win = (numeric(session.win) ?? 0) + wins;
   session.lose = (numeric(session.lose) ?? 0) + losses;
+  // Match yang sudah dicatat manual lalu muncul di akun: jangan dihitung dua kali.
+  for (const [result, count, manualKey, usedKey] of [['W', wins, 'manual_win', 'used_w'], ['L', losses, 'manual_lose', 'used_l']]) {
+    const used = Math.min(count, numeric(session[manualKey]) ?? 0);
+    if (!used) continue;
+    session[manualKey] -= used;
+    session[usedKey] = (numeric(session[usedKey]) ?? 0) + used;
+    let drop = used;
+    session.manual_results = (session.manual_results || []).filter(r => r !== result || drop-- <= 0);
+  }
   if (wins + losses === 1) {
     const result = wins ? 'W' : 'L';
     session.streak_count = session.streak_type === result ? (numeric(session.streak_count) ?? 0) + 1 : 1;
@@ -53,4 +64,15 @@ function applySessionDelta(previousSession, previousData, nextData) {
   return session;
 }
 
-module.exports = { resetSessionStats, applySessionDelta };
+// Hitungan manual dari browser; abaikan milik sesi lama atau yang sudah tercocokkan dengan akun.
+function mergeManual(server, mine = {}) {
+  if (mine.started_at !== server.started_at) return { ...server };
+  const left = (key, used) => Math.max(0, Math.floor(Number(mine[key]) || 0) - ((Number(server[used]) || 0) - (Number(mine[used]) || 0)));
+  const manual_win = left('manual_win', 'used_w'), manual_lose = left('manual_lose', 'used_l');
+  const room = { W: manual_win, L: manual_lose };
+  const manual_results = (Array.isArray(mine.manual_results) ? mine.manual_results : [])
+    .slice().reverse().filter(r => room[r]-- > 0).reverse().slice(-10);
+  return { ...server, manual_win, manual_lose, manual_results };
+}
+
+module.exports = { resetSessionStats, applySessionDelta, mergeManual };

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { resetSessionStats, applySessionDelta } = require('../api/_mlbb-session');
+const { resetSessionStats, applySessionDelta, mergeManual } = require('../api/_mlbb-session');
 const { renderOverlay } = require('../api/_render');
 
 test('session counters are isolated when a different account is reset', () => {
@@ -33,4 +33,21 @@ test('a late batch of matches is shown as W/L, never as question marks', () => {
   session = applySessionDelta(session, { win: 100, lose: 81 }, { win: 104, lose: 81 });
   assert.deepEqual(session.last_results, ['L', 'W', 'W', 'W', 'W']);
   assert.deepEqual([session.streak_type, session.streak_count, session.streak_known], ['W', 4, true]);
+});
+
+test('a manual win is not counted twice once the account reports it', () => {
+  const start = resetSessionStats({ win: 10, lose: 5 });
+  const clicked = { ...start, manual_win: 1, manual_results: ['W'] };
+  const synced = applySessionDelta(clicked, { win: 10, lose: 5 }, { win: 11, lose: 5 });
+  assert.deepEqual([synced.win, synced.manual_win, synced.manual_results, synced.used_w], [1, 0, [], 1]);
+  // Browser yang belum tahu tidak boleh menghidupkan lagi hitungan manual.
+  assert.equal(mergeManual(synced, clicked).manual_win, 0);
+  assert.equal(mergeManual(resetSessionStats({}, 'baru'), clicked).manual_win, 0);
+});
+
+test('overlay stars follow the connected account', () => {
+  const base = { rid: 140, prid: 141, t: 'mythic', s: 4, m: [], d: 'full', an: {}, g: [], q: [] };
+  const account = { rank: 'Mythic', stars: 5 };
+  const a = renderOverlay(base, account).state, b = renderOverlay({ ...base, rid: 150, prid: a.prid }, account).state;
+  assert.equal(b.rid, a.rid);
 });

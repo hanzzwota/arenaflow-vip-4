@@ -49,8 +49,8 @@ function renderOverlay(state, account, results = []) {
     S.m = [...S.m, result];
     if (rid === null) e.adjustRank(result === 'W' ? 1 : -1);
   }
-  // Terapkan rank provider hanya saat nilainya berubah, supaya koreksi manual tidak tertimpa.
-  if (rid !== null && rid !== S.prid) { e.setRank(rid); S.prid = rid; }
+  // Rank dan bintang selalu mengikuti akun yang terhubung.
+  if (rid !== null) { e.setRank(rid); S.prid = rid; }
   e.draw();
   let k = 0;
   while (k < S.m.length && S.m[S.m.length - 1 - k] === S.m[S.m.length - 1]) k++;
