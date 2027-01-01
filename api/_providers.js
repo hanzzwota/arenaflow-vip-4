@@ -199,7 +199,8 @@ function rankLevel(data) {
   if (divisions[rank]) return (divisions[rank][division] || Object.values(divisions[rank])[0]) + Math.max(0, Number(data.stars || 0));
   const start = base[rank] || 136;
   const value = Number(data.stars ?? data.points ?? 0);
-  return start + (Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0);
+  const n = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  return n >= start - 136 ? 136 + n : start + n;
 }
 async function safeReport(provider, ok, error) { try { await report(provider, ok, error); } catch (e) { console.error('Provider telemetry:', e.message); } }
 
