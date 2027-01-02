@@ -186,6 +186,8 @@ radial-gradient(ellipse 560px 420px at 0% 44%,rgba(108,91,150,.10),transparent 6
 .mlbb-account.active{border-color:#c9a75c88;background:#c9a75c0d}.mlbb-account strong{display:block;font-size:13px}.mlbb-account small{display:block;color:#96989d;font-size:11px;margin-top:4px}.mlbb-account .btns{margin:0;justify-content:flex-end}.mlbb-account button{padding:7px 10px;font-size:11px}
 .mlbb-session{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.mlbb-session>div{padding:11px;border:1px solid #ffffff16;border-radius:10px;background:#ffffff06}.mlbb-session b{display:block;font-size:18px}.mlbb-session span{font-size:10px;color:#92949a}
 @media(max-width:480px){.mlbb-account{align-items:flex-start;flex-direction:column}.mlbb-account .btns{width:100%}.mlbb-session{grid-template-columns:repeat(3,1fr)}}
+
+*{-webkit-tap-highlight-color:transparent}:focus:not(:focus-visible){outline:none}
 </style></head><body>
 <main hidden>
 <h1>ARENAFLOW</h1><p>Counter MLBB, sinkronisasi akun, dan overlay OBS.</p>
@@ -545,6 +547,7 @@ const note=document.createElement('p');note.textContent='🔒 Antrean di OBS khu
 #afadm .ac button{text-transform:none;border-radius:8px;min-width:110px}#afadm #abody[data-t=ringkasan]{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}#afadm #abody[data-t=ringkasan] .ac{border:1px solid var(--line);border-radius:12px;padding:14px}#afadm #abody[data-t=ringkasan] p{font:700 34px 'Chakra Petch',sans-serif;color:#f1d993;margin:4px 0 0}#afadm #abody[data-t=ringkasan] b{font:12px Inter;color:var(--mut)}
 #planbar a{display:block;color:#f1d993;margin-top:4px}body:has(#pfb) #userLogout{display:none!important}#pfb{position:fixed;right:12px!important;z-index:20;width:auto;margin:0;padding:10px 14px}
 #trialpop{box-sizing:border-box;width:min(360px,calc(100vw - 24px));background:#0c0c0e;color:#d9d7d2;border:1px solid #d4af5f88;border-radius:16px;padding:20px}#trialpop::backdrop{background:#000c}#trialpop h2{margin:0 0 12px;font-size:19px;color:#f1d993}#trialpop button{display:block;width:100%;margin-top:10px;padding:13px;border-radius:10px}#trialpop button:disabled{opacity:.4}
+#trialpop{outline:none}#trialpop .tt{display:block;box-sizing:border-box;margin-top:10px;padding:13px;border-radius:10px;border:1px solid #d4af5f88;color:#f1d993;text-align:center;text-decoration:none;font-weight:700}
 #afadm .af-user-head>button,#afadm .af-order-head>button{flex:none;width:auto;min-width:80px;margin:0;padding:10px 14px}
 #afadm .af-user-who,#afadm .af-order-who{flex:1 1 auto;min-width:0}
 #adb{display:none!important}
@@ -589,17 +592,18 @@ act('Kirim screenshot pembayaran',async()=>{const f=proof.files?.[0];if(!f){msg.
 async function trialPopup(user){const key='af_trial_seen_'+user;if(store(key))return;const t=await api('trial');if(!t.available||document.querySelector('dialog[open]'))return;store(key,'1');openTrial(t)}
 function openTrial(t){if(document.querySelector('dialog[open]'))return;
 const d=add('dialog',null,null,document.body);d.id='trialpop';add('h2','Coba Premium 3 Hari Gratis',null,d);t.rules.forEach(r=>add('p',(r.done?'✓ Sudah: ':'○ Belum: ')+r.text,null,d));if(t.note)add('p',t.note,'mut',d);const m=add('p','',null,d);m.setAttribute('role','alert');
+[['Follow TikTok','https://www.tiktok.com/@ryu_baek?_r=1&_t=ZS-9CkUZdA0U8j'],['Like + Komen','https://vt.tiktok.com/YSJw7eSgyb/']].forEach(([n,u])=>{const a=add('a',n,'tt',d);a.href=u;a.target='_blank';a.rel='noopener'});
 const k=add('button','Klaim',null,d);k.disabled=!t.rules.every(r=>r.done);k.onclick=async()=>{k.disabled=true;try{await api('trial-claim',{});location.reload()}catch(e){m.textContent=e.message;k.disabled=false}};
-add('button','Tutup',null,d).onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal()}
-async function openBuy(){if(document.querySelector('dialog[open]'))return;const shop=await api('shop');
+add('button','Tutup',null,d).onclick=()=>d.close();d.onclose=()=>d.remove();d.tabIndex=-1;d.showModal();d.focus()}
+function openBuy(shop){if(document.querySelector('dialog[open]'))return;
 const d=add('dialog',null,null,document.body);d.id='buypop';const x=add('button','×','x',d);x.setAttribute('aria-label','Tutup');x.onclick=()=>d.close();
 add('h2','Premium Diperlukan',null,d);add('p','Trial gratis sudah pernah dipakai di akun, Gmail, atau akun MLBB ini. Beli Premium untuk membuka semua fitur.','mut',d);
 Object.entries(PLAN).forEach(([k,v])=>{const r=add('div',null,'row2',d);add('span',v,null,r);add('span',rp(shop.prices[k]),null,r)});
 add('button','Buy Premium','gold',d).onclick=()=>{d.close();location.hash='premium'};d.onclose=()=>d.remove();d.showModal()}
 // Tombol melayang: "Coba Trial" untuk akun baru, "Buy Premium" kalau trial sudah habis.
-async function floatButton(vipUntil){if(new Date(vipUntil||0)>Date.now())return;const t=await api('trial');
+async function floatButton(vipUntil){if(new Date(vipUntil||0)>Date.now())return;const t=await api('trial');let shop=t.available?null:await api('shop');
 const b=add('button',t.available?'Coba Trial':'Buy Premium',null,document.querySelector('body > main'));b.id='fab';b.type='button';
-b.onclick=async()=>{b.disabled=true;try{t.available?openTrial(await api('trial')):await openBuy()}catch(e){alert(e.message)}b.disabled=false}}
+let cur=t;b.onclick=async()=>{if(t.available){openTrial(cur);api('trial').then(x=>cur=x).catch(()=>{});return}openBuy(shop);api('shop').then(x=>shop=x).catch(()=>{})}}
 function adminProfile(){add('h1','Profile');const c=add('div',null,'card');add('b','Akun Admin',null,c);add('small','Semua fitur Premium terbuka',null,c);
 add('button','Buka panel admin','gold').onclick=()=>{location.hash='admin'};act('Keluar akun',async()=>el('userLogout').click())}
 async function route(){const name=location.hash.slice(1),my=++seq;if(!['profile','premium','bayar'].includes(name)){pg.hidden=true;return}
