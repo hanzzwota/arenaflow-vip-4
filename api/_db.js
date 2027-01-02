@@ -48,4 +48,4 @@ async function runUsers(build) {
 const ownerKey = sid => crypto.createHash('sha256').update(sid).digest('hex');
 const newToken = () => crypto.randomBytes(24).toString('hex');
 
-module.exports = { fail, newToken, ownerKey, run, runMlbb, runUsers };
+module.exports = { db, fail, newToken, ownerKey, run, runMlbb, runUsers };
