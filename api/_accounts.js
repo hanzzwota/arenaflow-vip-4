@@ -90,4 +90,4 @@ function logout(_req, res) {
   return json(res, 200, { ok: true });
 }
 
-module.exports = { currentUser, login, logout, register };
+module.exports = { cleanUsername, currentUser, issue, login, logout, passwordHash, passwordMatches, register, secret, USERNAME };
