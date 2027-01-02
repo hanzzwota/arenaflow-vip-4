@@ -56,9 +56,10 @@ function publicConfig(cfg) {
 async function updateConfig(input) {
   const cfg = await readConfig();
   if (!['auto', 'manual'].includes(input.mode)) throw Object.assign(new Error('Mode API tidak valid.'), { status: 400 });
-  if (!['rone', 'kazumi'].includes(input.selected)) throw Object.assign(new Error('Provider tidak valid.'), { status: 400 });
+  if (!['rone', 'kazumi', 'own'].includes(input.selected)) throw Object.assign(new Error('Provider tidak valid.'), { status: 400 });
   if (input.selected === 'kazumi' && !process.env.KAZUMI_API_URL) throw Object.assign(new Error('AF V1 belum dikonfigurasi. Isi URL API AF V1 terlebih dahulu.'), { status: 400 });
-  cfg.mode = input.mode;
+  // API Own tidak ikut failover, jadi selalu manual.
+  cfg.mode = input.selected === 'own' ? 'manual' : input.mode;
   cfg.selected = input.selected;
   cfg.preferred = input.selected;
   cfg.failThreshold = clamp(input.failThreshold, 1, 10, cfg.failThreshold);
@@ -66,6 +67,13 @@ async function updateConfig(input) {
   cfg.active = cfg.selected;
   await writeConfig(cfg);
   return publicConfig(cfg);
+}
+// Sumber data akun yang sedang berlaku untuk semua pengguna (diatur admin).
+async function activeSource() {
+  const cfg = await readConfig();
+  if (cfg.mode === 'manual') return cfg.selected;
+  const until = cfg.providers[cfg.preferred]?.cooldownUntil;
+  return until && Date.now() >= Date.parse(until) ? cfg.preferred : cfg.active;
 }
 async function report(provider, ok, error, options = {}) {
   const cfg = await readConfig();
@@ -258,4 +266,4 @@ async function resetConfig() {
   return publicConfig(cfg);
 }
 
-module.exports = { accountWithProvider, fetchKazumi, normalizeKazumi, publicConfig, rankLevel, readConfig, report, resetConfig, updateConfig };
+module.exports = { accountWithProvider, activeSource, fetchKazumi, normalizeKazumi, publicConfig, rankLevel, readConfig, report, resetConfig, updateConfig };
