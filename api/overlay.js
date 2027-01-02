@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { run } = require('./_db');
 const { json } = require('./_lib');
+const { getSyncSeconds } = require('./_sync');
 const localActions = require('./local/[action]');
  
 let templateParts;
@@ -72,7 +73,7 @@ module.exports = async function handler(req, res) {
     const isOverlayData = mode === 'data' || (mode === 'vip' && parts[2] === 'data');
     if (isOverlayData && state.kazumi_game_id && state.kazumi_server_id) {
       const lastAttempt = Date.parse(state.kazumi_last_attempt_at || '');
-      const due = !Number.isFinite(lastAttempt) || Date.now() - lastAttempt >= 15000;
+      const due = !Number.isFinite(lastAttempt) || Date.now() - lastAttempt >= (await getSyncSeconds()) * 1000;
       if (due) {
         try {
           await localActions.refreshKazumiForOverlay(token);
