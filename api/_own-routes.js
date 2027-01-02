@@ -1,25 +1,24 @@
-// Rute khusus MLBB API Own. Pilihan provider dan JWT disimpan di cookie HttpOnly per browser.
+// Rute khusus MLBB API Own. Sumber data diatur admin; JWT disimpan di cookie HttpOnly per browser.
 const { clearCookie, json, setCookie } = require('./_lib');
 const own = require('./_provider-own');
+const providers = require('./_providers');
 
-const C_PROVIDER = 'af_provider', C_JWT = 'af_own_jwt', C_IDS = 'af_own_ids';
+const C_JWT = 'af_own_jwt', C_IDS = 'af_own_ids';
 const YEAR = 60 * 60 * 24 * 365;
 const positive = v => Number.isSafeInteger(v) && v > 0;
 
 // Mengembalikan true jika request sudah ditangani; false berarti lanjut ke alur lama.
 async function handle(req, res, action, jar, method) {
-  const active = jar[C_PROVIDER] === 'own';
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   const jwt = jar[C_JWT];
   const done = (status, data) => { json(res, status, data); return true; };
 
+  if (!['own-status', 'account', 'send-vc', 'login', 'logout', 'own-data'].includes(action)) return false;
+  let active = false;
+  try { active = (await providers.activeSource()) === 'own'; }
+  catch (error) { console.error('Baca provider aktif:', error.message); }
   if (action === 'own-status' && method === 'GET') return done(200, { active, authenticated: !!jwt });
-  if (action === 'own-provider' && method === 'POST') {
-    if (!['own', 'rone'].includes(body.provider)) return done(400, { error: 'Provider tidak valid.' });
-    setCookie(res, C_PROVIDER, body.provider, YEAR);
-    return done(200, { ok: true });
-  }
-  if (!active || !['account', 'send-vc', 'login', 'logout', 'own-data'].includes(action)) return false;
+  if (!active) return false;
 
   const forget = () => { clearCookie(res, C_JWT); clearCookie(res, C_IDS); };
   try {
