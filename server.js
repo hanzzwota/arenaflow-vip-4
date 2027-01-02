@@ -15,6 +15,10 @@ http.createServer(async (req, res) => {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       return reply(200, fs.readFileSync(__dirname + '/index.html'));
     }
+    if (pathname === '/landing.html') {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return reply(200, fs.readFileSync(__dirname + '/landing.html'));
+    }
     if (pathname.startsWith('/api/overlay/')) return await overlay(req, res);
     if (pathname === '/api/public-stats') return await publicStats(req, res);
     if (!pathname.startsWith('/api/local/')) return reply(404, 'Rute tidak ditemukan');
