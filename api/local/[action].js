@@ -347,7 +347,18 @@ module.exports = async function handler(req, res) {
   try {
     if (await guard(req, res, action)) return;
     if (await ownRoutes.handle(req, res, action, jar, method)) return;
+    if (await require('../_panel').handle(req, res, action, method)) return;
+    if (await require('../_email').handle(req, res, action, method)) return;
+    if (await require('../_profile').handle(req, res, action, method)) return;
+    if (await require('../_trial').handle(req, res, action, method)) return;
+    if (await require('../_orders').handle(req, res, action, method)) return;
  
+    if (action === 'plan' && method === 'GET') {
+      const user = who(req);
+      if (!user) return json(res, 401, { error: 'Masuk dulu.' });
+      return json(res, 200, await require('../_premium').access(user.id));
+    }
+
     if (action === 'provider-mode' && method === 'GET') {
       const cfg = await readConfig();
       return json(res, 200, { mode: cfg.mode, provider: await providers.activeSource() });
@@ -466,8 +477,8 @@ module.exports = async function handler(req, res) {
         runMlbb(t => t.select('id').eq('user_id', user.id).eq('game_id', roleId).eq('zone_id', zoneId).limit(1)),
         mlbbAccountsFor(user)
       ]);
-      if (!existingAccount.length && accountRows.length >= 2) {
-        return json(res, 409, { error: 'Maksimal 2 akun MLBB. Hapus salah satu akun tersimpan sebelum menambahkan akun baru.' });
+      if (!existingAccount.length && accountRows.length >= (await require('../_premium').access(user.id)).slots) {
+        return json(res, 409, { error: 'Slot akun MLBB penuh. Hapus salah satu akun tersimpan sebelum menambahkan akun baru.' });
       }
       let data;
       try {
@@ -533,6 +544,13 @@ module.exports = async function handler(req, res) {
         return json(res, 200, { ok: true });
       }
       const values = toRow(body);
+      if (user) {
+        const plan = await require('../_premium').access(user.id);
+        if (!plan.premium) {
+          const saved = await run(t => t.select('state').eq('owner_key', owner_key));
+          require('../_premium').checkSave(values, saved[0]?.state);
+        }
+      }
       let auto = null;
       if (user && values.state && (await providers.activeSource()) === 'kazumi') {
         const { row } = await kazumiRowFor(user);
