@@ -68,9 +68,12 @@ async function guard(req, res, action) {
   } else if (action === 'admin-logout' && req.method === 'POST') {
     if (!isAdmin(req)) json(res, 401, { error: 'Silakan login sebagai admin dulu.' });
     else { clearCookie(res, COOKIE); json(res, 200, { ok: true }); }
-  } else if (['maintenance', 'api-status', 'api-settings', 'api-reset'].includes(action)) {
+  } else if (['sync-settings', 'maintenance', 'api-status', 'api-settings', 'api-reset'].includes(action)) {
     if (!isAdmin(req)) json(res, 401, { error: 'Silakan login sebagai admin dulu.' });
-    else if (action === 'maintenance' && req.method === 'POST') {
+    else if (action === 'sync-settings') {
+      const sync = require('./_sync');
+      json(res, 200, { seconds: req.method === 'POST' ? await sync.setSyncSeconds(body.seconds) : await sync.getSyncSeconds(true) });
+    } else if (action === 'maintenance' && req.method === 'POST') {
       const rows = await run(t => t.select('state').eq('owner_key', '__settings__'));
       const state = { ...(rows[0]?.state || {}), ...Object.fromEntries(Object.keys(FEATURES).map(k => [k, body[k] === true])) };
       await run(t => t.upsert({ owner_key: '__settings__', is_active: false, state }, { onConflict: 'owner_key' }));
