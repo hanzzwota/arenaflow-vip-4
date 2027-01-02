@@ -187,29 +187,6 @@ radial-gradient(ellipse 560px 420px at 0% 44%,rgba(108,91,150,.10),transparent 6
 .mlbb-session{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.mlbb-session>div{padding:11px;border:1px solid #ffffff16;border-radius:10px;background:#ffffff06}.mlbb-session b{display:block;font-size:18px}.mlbb-session span{font-size:10px;color:#92949a}
 @media(max-width:480px){.mlbb-account{align-items:flex-start;flex-direction:column}.mlbb-account .btns{width:100%}.mlbb-session{grid-template-columns:repeat(3,1fr)}}
 </style></head><body>
-<section id="landing" aria-label="ArenaFlow landing page">
- <div class="l-wrap">
-  <header class="l-nav"><div class="l-brand"><span class="l-mark">AF</span> ARENAFLOW</div><div class="l-nav-actions"><button class="l-btn ghost" id="landingLogin">MASUK</button><button class="l-btn primary" id="landingStart">GUNAKAN OVERLAY</button></div></header>
-  <section class="l-hero"><div><span class="l-kicker">MLBB OVERLAY EXPERIENCE</span><h1>YOUR RANK.<br>YOUR STORY.</h1><p class="l-hero-copy">Pantau perjalanan rank Mobile Legends dengan overlay yang dirancang untuk tampil menonjol. Sinkronisasi akun, statistik pertandingan, win streak, dan progres bintang dalam satu tampilan.</p><div class="l-hero-cta"><button class="l-btn primary" id="heroStart">MULAI SEKARANG&nbsp; ↗</button><a class="l-btn ghost" href="#landingFeatures">JELAJAHI FITUR</a></div></div>
-   <div class="l-visual" aria-hidden="true"><div class="l-orbit"></div><div class="l-emblem"><span>AF</span></div><div class="l-float one">RANK TRACKING<b>LIVE SYNC</b></div><div class="l-float two">BUILT FOR STREAMERS<b>OBS READY</b></div></div>
-  </section>
-  <section class="l-stats" aria-label="Statistik ArenaFlow"><article class="l-stat primary-stat"><div class="l-stat-label">Total pengguna overlay</div><div class="l-stat-value roulette" id="userCounter" aria-live="polite">--</div><span class="l-data-state" id="counterState">Menghubungkan statistik</span></article>
-   <article class="l-stat"><div class="l-stat-label">Overlay experience</div><div class="l-stat-value">24/7</div><small>Dirancang untuk menemani sesi bermainmu</small></article>
-   <article class="l-stat"><div class="l-stat-label">Platform support</div><div class="l-stat-value">OBS</div><small>Browser Source untuk kebutuhan streaming</small></article>
-  </section>
-  <section id="landingFeatures"><div class="l-section-head"><h2>Built for your progress</h2><p>Semua informasi penting pertandingan hadir dalam satu overlay yang ringkas dan mudah dikustomisasi.</p></div>
-   <div class="l-features">
-    <article class="l-feature"><div class="l-feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></svg></div><h3>Live Star Counter</h3><p>Pantau jumlah bintang rank dan progres target secara praktis.</p></article>
-    <article class="l-feature"><div class="l-feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></div><h3>Win &amp; Lose Tracker</h3><p>Catat hasil pertandingan dan lihat statistik sesi bermain.</p></article>
-    <article class="l-feature"><div class="l-feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4.2 0 7-2.8 7-6.5 0-2.7-1.5-4.7-4.2-7.5.1 2-1 3.2-2.1 3.8C12.4 7.8 10 4.8 7.5 3 8 7 5 9.4 5 14.5 5 18.8 7.8 22 12 22Z"/><path d="M12 22c-1.8 0-3-1.3-3-3.1 0-1.4.8-2.5 2.2-4 0 1.2.6 1.8 1.4 2.2.7-1.2 1.2-1.8 1.8-2.2.5 3.7-.4 7.1-2.4 7.1Z"/></svg></div><h3>Win Streak</h3><p>Tampilkan rangkaian kemenangan dengan animasi pilihan.</p></article>
-    <article class="l-feature"><div class="l-feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 8 4v6c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-4Z"/><path d="m8.5 12 2.3 2.3 4.8-5"/></svg></div><h3>Rank Tier Display</h3><p>Identitas tier rank tampil dengan desain yang menonjol.</p></article>
-    <article class="l-feature"><div class="l-feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 1M4 17l2 1a7 7 0 0 0 12.4-3"/></svg></div><h3>Account Sync</h3><p>Hubungkan akun MLBB untuk sinkronisasi data yang didukung.</p></article>
-    <article class="l-feature"><div class="l-feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 9l3 2-3 2M13 13h4"/></svg></div><h3>OBS Browser Source</h3><p>Gunakan tautan overlay untuk kebutuhan streaming desktop.</p></article>
-   </div>
-  </section>
-  <footer class="l-bottom"><span>© 2026 ARENAFLOW</span><span>PLAY SMART · TRACK YOUR PROGRESS</span></footer>
- </div>
-</section>
 <main hidden>
 <h1>ARENAFLOW</h1><p>Counter MLBB, sinkronisasi akun, dan overlay OBS.</p>
 <section id="dash"><div class="hero" id="hero"></div><div class="st" id="stats"></div><h2>Nama pemain</h2><input id="name" maxlength="30" placeholder="Ketik nama Anda"><h2>Target aktif</h2><div id="gsum"></div></section>
@@ -452,58 +429,6 @@ draw();route();if(location.hash=='#akun')load();
 <section class="admsec"><h3>MAINTENANCE</h3><label><input type="checkbox" value="akun"> Akun MLBB (API)</label><label><input type="checkbox" value="overlay"> Overlay OBS</label><label><input type="checkbox" value="vip"> Antrean VIP</label><button id="ads">Simpan maintenance</button></section>
 </div><button id="adx">Tutup</button><button id="ado">Logout</button><p id="adm" role="status"></p></div>
 
-<script>
-(()=> {
- const node=document.getElementById('userCounter'),state=document.getElementById('counterState');
- if(!node||!state)return;
- let current=null;
- const fmt=n=>Math.max(0,Math.floor(Number(n)||0)).toLocaleString('id-ID');
- function render(value,animate=true){
-   const chars=fmt(value),old=[...node.querySelectorAll('.digit')];
-   const frag=document.createDocumentFragment();let digitIndex=0;
-   for(const ch of chars){
-     if(ch==='.') {const s=document.createElement('span');s.className='sep';s.textContent='.';frag.append(s);continue;}
-     const wrap=document.createElement('span');wrap.className='digit';
-     const track=document.createElement('span');track.className='digit-track';
-     const previous=old[digitIndex]?.querySelector('.digit-track');
-     const prevValue=previous?Number(previous.dataset.value||0):Number(ch);
-     const target=Number(ch);
-     const start=animate?(prevValue===target?target:prevValue):target;
-     for(let k=0;k<24;k++){const d=document.createElement('span');d.textContent=String((start+k)%10);track.append(d);}
-     track.dataset.value=String(target);
-     wrap.append(track);frag.append(wrap);
-     const y=animate?(12+(target-start+10)%10):0;
-     if(animate){track.style.transform=`translateY(-${y*1.05}em)`;requestAnimationFrame(()=>requestAnimationFrame(()=>{track.style.transform=`translateY(-${(12+(target-start+10)%10)*1.05}em)`;}));}
-     else track.style.transform=`translateY(0)`;
-     digitIndex++;
-   }
-   node.replaceChildren(frag);
-   // Normalize the visible rolling wheel after transition so future updates start on the shown digit.
-   if(animate)setTimeout(()=>{[...node.querySelectorAll('.digit-track')].forEach(t=>{const v=Number(t.dataset.value||0);t.style.transition='none';t.innerHTML='';for(let k=0;k<12;k++){const d=document.createElement('span');d.textContent=String((v+k)%10);t.append(d)}t.style.transform='translateY(0)';void t.offsetHeight;t.style.transition='transform 1.25s cubic-bezier(.16,1,.3,1)';});},1350);
- }
- async function update(){
-   try{
-     const response=await fetch('/api/public-stats',{cache:'no-store'});
-     if(!response.ok)throw new Error('stats unavailable');
-     const data=await response.json();
-     if(data.overlayUsers!==null&&data.overlayUsers!==undefined&&Number.isFinite(Number(data.overlayUsers))){
-       const next=Math.max(0,Number(data.overlayUsers));
-       render(next,true);current=next;
-       state.textContent='LIVE · PENGGUNA OVERLAY TERDAFTAR';
-       state.style.color='#8ccba4';
-     }else throw new Error('invalid stats');
-   }catch{
-     node.textContent='--';current=null;
-     state.textContent='STATISTIK BELUM TERSEDIA';state.style.color='#a39d91';
-   }
- }
- if(current!==null)render(current,false);
- const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');revealObserver.unobserve(entry.target)}}),{threshold:.14});
- document.querySelectorAll('.l-feature').forEach(card=>revealObserver.observe(card));
- setTimeout(update,450);
- setInterval(update,30000);
-})();
-</script>
 
 <script>(()=>{
 const q=id=>document.getElementById(id),boxes=[...q('afadm').querySelectorAll('input[type="checkbox"]')];
@@ -519,7 +444,7 @@ q('apiActive').textContent='Mode: '+d.mode.toUpperCase()+' · Provider aktif: '+
 q('apiLogs').innerHTML=(d.logs||[]).slice(0,15).map(l=>`<div class="apilog"><b>${nm(l.provider||'system').toUpperCase()}</b> · ${String(l.result||'info').toUpperCase()}<small>${new Date(l.at).toLocaleString('id-ID')} · ${nm(l.message||'').replace(/[<>]/g,'')}</small>${l.action?'<small>'+nm(l.action)+'</small>':''}</div>`).join('')||'Belum ada laporan.';
 }catch(e){q('apiActive').textContent=e.message}}
 let logged=false;
-const enterApp=()=>{q('landing').hidden=true;q('main')?.removeAttribute('hidden');document.querySelector('body > main').hidden=false};q('landingLogin').onclick=()=>login();q('landingStart').onclick=()=>login();q('heroStart').onclick=()=>login();call('session').then(j=>{if(!j.authenticated){q('landing').hidden=false;return}logged=!!j.admin;q('lg').close();enterApp();q('adb').hidden=!j.admin;q('userLogout').hidden=!(j.user||j.admin);if(j.admin){apply(j.off);loadProviders()}}).catch(()=>{q('landing').hidden=false});
+const enterApp=()=>{q('main')?.removeAttribute('hidden');document.querySelector('body > main').hidden=false};call('session').then(j=>{if(!j.authenticated){const p=new URLSearchParams(location.search);if(p.has('login'))login();else location.replace('/landing.html'+location.search);return}logged=!!j.admin;q('lg').close();enterApp();q('adb').hidden=!j.admin;q('userLogout').hidden=!(j.user||j.admin);if(j.admin){apply(j.off);loadProviders()}}).catch(()=>login('Gagal terhubung. Muat ulang halaman.'));
 let authMode='user-login',sent=false;const reg=()=>authMode==='register';let cool;const wait=()=>{clearInterval(cool);let n=60;const b=q('resend'),t=()=>{b.disabled=n>0;b.textContent=n>0?`Kirim ulang dalam ${n--} detik`:'Kirim ulang kode';if(!b.disabled)clearInterval(cool)};cool=setInterval(t,1000);t()};
 q('lk').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);
 const step=v=>{sent=v;if(v){q('kvmail').textContent=q('le').value;q('lk').value='';wait();q('kvm').textContent='';if(!q('kv').open)q('kv').showModal()}else q('kv').close();q('loginSubmit').textContent=reg()?'Kirim kode ke Gmail':'Masuk'};
@@ -620,13 +545,16 @@ const note=document.createElement('p');note.textContent='🔒 Antrean di OBS khu
 #afadm .ac button{text-transform:none;border-radius:8px;min-width:110px}#afadm #abody[data-t=ringkasan]{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}#afadm #abody[data-t=ringkasan] .ac{border:1px solid var(--line);border-radius:12px;padding:14px}#afadm #abody[data-t=ringkasan] p{font:700 34px 'Chakra Petch',sans-serif;color:#f1d993;margin:4px 0 0}#afadm #abody[data-t=ringkasan] b{font:12px Inter;color:var(--mut)}
 #planbar a{display:block;color:#f1d993;margin-top:4px}body:has(#pfb) #userLogout{display:none!important}#pfb{position:fixed;right:12px!important;z-index:20;width:auto;margin:0;padding:10px 14px}
 #trialpop{box-sizing:border-box;width:min(360px,calc(100vw - 24px));background:#0c0c0e;color:#d9d7d2;border:1px solid #d4af5f88;border-radius:16px;padding:20px}#trialpop::backdrop{background:#000c}#trialpop h2{margin:0 0 12px;font-size:19px;color:#f1d993}#trialpop button{display:block;width:100%;margin-top:10px;padding:13px;border-radius:10px}#trialpop button:disabled{opacity:.4}
+#afadm .af-user-head>button,#afadm .af-order-head>button{flex:none;width:auto;min-width:80px;margin:0;padding:10px 14px}
+#afadm .af-user-who,#afadm .af-order-who{flex:1 1 auto;min-width:0}
 #adb{display:none!important}
+#pfb[hidden]{display:none!important}
 #fab{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;width:auto;margin:0;padding:13px 20px;border:0;border-radius:999px;color:#171204;background:linear-gradient(135deg,#f6e3a8,#d4af5f 55%,#a98532);font:700 14px Inter,sans-serif;text-transform:none;letter-spacing:0;box-shadow:0 8px 24px #000a}
 #buypop{box-sizing:border-box;width:min(360px,calc(100vw - 24px));background:#0c0c0e;color:#d9d7d2;border:1px solid #d4af5f88;border-radius:16px;padding:22px 20px 20px;text-align:center}#buypop::backdrop{background:#000c}
 #buypop h2{display:block;margin:6px 0 8px;font-size:20px;color:#f1d993;text-transform:none;letter-spacing:0}#buypop h2:before{display:none}#buypop .row2{text-align:left}
 #buypop .x{position:absolute;top:8px;right:8px;width:34px;height:34px;margin:0;padding:0;border:0;background:none;color:#8b8983;font-size:22px}
 #buypop .gold{display:block;width:100%;margin-top:16px;padding:14px;border:0;border-radius:10px;color:#171204;background:linear-gradient(135deg,#f6e3a8,#d4af5f 55%,#a98532);font-weight:700}</style>
-<button id="pfb">Profile</button><div id="pg" hidden></div>
+<button id="pfb" hidden>Profile</button><div id="pg" hidden></div>
 <script>(()=>{const el=i=>document.getElementById(i),pg=el('pg'),store=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch{return null}};
 const add=(tag,text,cls,to=pg)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;to.append(e);return e};
 const row=(k,v)=>{const r=add('div',null,'row2');add('span',k,null,r);add('span',v,null,r)};
@@ -678,6 +606,6 @@ async function route(){const name=location.hash.slice(1),my=++seq;if(!['profile'
 try{if(isAdm&&name!=='profile'){location.hash='profile';return}const d=isAdm?[]:await Promise.all(name==='profile'?[api('profile')]:name==='premium'?[api('shop'),api('trial'),api('profile')]:[api('shop')]);if(my!==seq)return;pg.hidden=false;pg.textContent='';const back=add('button','Kembali','back');back.onclick=()=>{location.hash=name==='bayar'?'premium':'dash'};msg=null;const m=document.createElement('p');m.setAttribute('role','status');msg=m;await(isAdm?adminProfile:({profile,premium,bayar})[name])(...d);pg.append(m);pg.scrollTop=0}catch(e){pg.hidden=false;pg.textContent=e.message;const b=add('button','Kembali','back');b.onclick=()=>{location.hash='dash'};const k=add('button','Keluar akun');k.onclick=()=>el('userLogout').click()}}
 addEventListener('hashchange',route);el('pfb').onclick=()=>{location.hash='profile'};
 const ref=new URLSearchParams(location.search).get('ref');if(ref)store('af_ref',ref);
-api('session').then(async s=>{if(!s.user&&!s.admin){el('pfb').remove();return}if(s.admin){isAdm=true;route();return}const code=store('af_ref');if(code){await api('referral',{code});store('af_ref','')}route();
+api('session').then(async s=>{if(!s.user&&!s.admin){el('pfb').remove();return}el('pfb').hidden=false;if(s.admin){isAdm=true;route();return}const code=store('af_ref');if(code){await api('referral',{code});store('af_ref','')}route();
 const p=await api('profile');trialPopup(p.username).catch(()=>{});floatButton(p.vipUntil).catch(()=>{});
 const ms=new Date(p.vipUntil||0)-Date.now(),bar=document.createElement('p');bar.id='planbar';const a=document.createElement('a');a.href='#premium';a.textContent=ms>0?(ms<864e5?'Premium habis kurang dari 24 jam, perpanjang':''):'Coba atau beli Premium';bar.append(a);if(a.textContent)document.querySelector('body > main').prepend(bar)}).catch(()=>{})})();</script>
