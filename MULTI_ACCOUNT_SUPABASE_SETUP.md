@@ -20,7 +20,7 @@ Migration `supabase/migrations/20270101000000_multi_mlbb_accounts.sql` membuat t
 1. Commit/push seluruh file project ini ke repository ArenaFlow.
 2. Pastikan environment Vercel tetap berisi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` yang sama dengan deployment sebelumnya.
 3. Deploy/redeploy Vercel.
-4. Masuk ke ArenaFlow, buka tab **Akun**, lalu pilih provider **AF V1 (Game ID + Zone ID)**.
+4. Masuk ke ArenaFlow, buka tab **Akun**, (admin harus mengaktifkan **AF V1** di Admin → API Provider Management).
 5. Hubungkan akun pertama atau pilih akun tersimpan. Untuk menambah akun lain, masukkan Game ID dan Zone ID baru lalu tekan **Ganti Akun & Sinkronkan**.
 6. Pindah akun dari **Kelola Akun**. Reset sesi dilakukan dari tombol **Reset sesi** dan hanya berlaku untuk akun aktif.
 
