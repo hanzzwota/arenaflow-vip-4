@@ -9,6 +9,7 @@ const providers = require('../_providers');
 const { reconcileKazumi } = require('../_kazumi-stats');
 const accounts = require('../_accounts');
 const { renderOverlay } = require('../_render');
+const { getSyncSeconds } = require('../_sync');
 const ownRoutes = require('../_own-routes');
 const { resetSessionStats, applySessionDelta, mergeManual } = require('../_mlbb-session');
  
@@ -89,8 +90,10 @@ async function kazumiRowFor(user) {
   return { key, row: { ...row, user_id: user.id } };
 }
  
+let syncSeconds = 15;
 function kazumiSnapshot(row, extra = {}) {
   return {
+    sync_seconds: syncSeconds,
     connected: !!(row && row.kazumi_data), provider: row && row.kazumi_data ? 'kazumi' : null,
     role_id: row?.kazumi_game_id || null, zone_id: row?.kazumi_server_id || null,
     account: row?.kazumi_data || null, synced_at: row?.kazumi_synced_at || null,
@@ -166,12 +169,12 @@ function kazumiMatchAnimation(row, previous, next) {
   const duration = Math.max(300, Math.min(10000, Number(settings.ad) || 1800));
   const strength = Math.max(1, Math.min(5, Number(settings.ak) || 2));
   if (type === 'off') return null;
-  if (result === 'L' && type !== 'off') {
+  if (result === 'L' && type !== 'imut') {
     const recent = Array.isArray(row.state?.m) ? row.state.m : [];
     if (recent.slice(-2).every(v => v === 'L')) type = 'cry';
   }
   const id = Date.now();
-  if (['banner', 'panel', 'cry', 'fire', 'zoom', 'rank'].includes(type)) {
+  if (['banner', 'panel', 'cry', 'fire', 'zoom', 'rank', 'imut'].includes(type)) {
     return { id, b: result, t: type, d: duration };
   }
   const color = result === 'W' ? '#4ee39a' : '#ff3b5c';
@@ -210,9 +213,10 @@ async function refreshKazumi(user, force = false) {
     row.kazumi_data = activeAccount.account_data; row.kazumi_synced_at = activeAccount.synced_at;
   }
   if (!row?.kazumi_data) throw Object.assign(new Error('Akun AF V1 belum dihubungkan.'), { status: 409 });
+  syncSeconds = await getSyncSeconds();
   const now = Date.now(), lastSuccess = Date.parse(row.kazumi_synced_at || ''), lastAttempt = Date.parse(row.kazumi_last_attempt_at || '');
-  if (Number.isFinite(lastAttempt) && now - lastAttempt < 15000) return kazumiSnapshot(row, { cached: true });
-  if (!force && Number.isFinite(lastSuccess) && now - lastSuccess < 15000) return kazumiSnapshot(row, { cached: true });
+  if (Number.isFinite(lastAttempt) && now - lastAttempt < syncSeconds * 1000) return kazumiSnapshot(row, { cached: true });
+  if (!force && Number.isFinite(lastSuccess) && now - lastSuccess < syncSeconds * 1000) return kazumiSnapshot(row, { cached: true });
   if (kazumiRefreshes.has(key)) return kazumiRefreshes.get(key);
   const task = (async () => {
     const attemptedAt = new Date().toISOString();
